@@ -4,6 +4,7 @@ import '../theme/parchord_theme.dart';
 import '../tuner/tuner_controller.dart';
 import '../widgets/chrome.dart';
 import '../widgets/hum.dart';
+import '../widgets/scene.dart';
 
 /// Home: Hum says hello, and the tools are big numbered rows.
 class HomeScreen extends StatelessWidget {
@@ -31,59 +32,70 @@ class HomeScreen extends StatelessWidget {
     ];
     final headline = PcFonts.display(46);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final heroHeight = (constraints.maxHeight * 0.52).clamp(290.0, 400.0);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Hum(mood: HumMood.listening, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
+              // The hero: headline over the night scene, Hum on the hill.
+              SizedBox(
+                height: heroHeight,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: NightScene()),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      top: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${greeting(now ?? DateTime.now())}. Hum is warmed up.',
+                            style: PcFonts.style(size: 15, color: Pc.muted, height: 1.35),
+                          ),
+                          const SizedBox(height: 10),
+                          Semantics(
+                            header: true,
+                            child: Text('Tune up,\nthen play.', style: headline),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: heroHeight * 0.075,
+                      child: const Center(child: Hum(mood: HumMood.listening, size: 60)),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      greeting(now ?? DateTime.now()).toUpperCase(),
-                      style: PcFonts.style(
-                        size: 11,
-                        letterSpacingEm: 0.14,
-                        color: Pc.muted,
-                        height: 1.35,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'Tonight\u2019s setlist',
+                        style: PcFonts.style(size: 13, color: Pc.muted),
                       ),
                     ),
-                    Text("Hum's ready when you are.", style: PcFonts.style(size: 15, height: 1.35)),
+                    for (final tool in tools) _ToolRow(tool: tool),
+                    const SizedBox(height: 24),
+                    ArrowPillButton(label: 'Tune up', onPressed: onTuneUp),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          Semantics(
-            header: true,
-            label: 'Your music, all in one place.',
-            excludeSemantics: true,
-            child: Text.rich(
-              TextSpan(
-                text: 'Your music, all in one ',
-                style: headline,
-                children: [
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.baseline,
-                    baseline: TextBaseline.alphabetic,
-                    child: GradientText('place.', style: headline, gradient: Pc.headlineGradient),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          for (final tool in tools) _ToolRow(tool: tool),
-          const SizedBox(height: 24),
-          ArrowPillButton(label: 'Tune up', onPressed: onTuneUp),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -121,7 +133,7 @@ class _ToolRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tool.title, style: PcFonts.display(34)),
+                Text(tool.title, style: PcFonts.display(30)),
                 const SizedBox(height: 4),
                 Text(tool.desc, style: PcFonts.style(size: 14, color: Pc.muted)),
               ],
@@ -138,7 +150,7 @@ class _ToolRow extends StatelessWidget {
       label: '${tool.title}. ${tool.desc} ${tool.live ? 'Ready' : 'Coming soon'}',
       excludeSemantics: true,
       child: Opacity(
-        opacity: tool.live ? 1 : 0.5,
+        opacity: tool.live ? 1 : 0.45,
         child: tool.onTap == null ? row : InkWell(onTap: tool.onTap, child: row),
       ),
     );

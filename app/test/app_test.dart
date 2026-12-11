@@ -21,7 +21,7 @@ void main() {
   testWidgets('home shows the greeting and the tools', (tester) async {
     final mic = FakeMic();
     await pumpApp(tester, mic);
-    expect(find.text('GOOD EVENING'), findsOneWidget);
+    expect(find.text('Good evening. Hum is warmed up.'), findsOneWidget);
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);

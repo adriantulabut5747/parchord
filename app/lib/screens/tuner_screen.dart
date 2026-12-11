@@ -5,6 +5,7 @@ import '../audio/mic.dart';
 import '../pitch/notes.dart';
 import '../theme/parchord_theme.dart';
 import '../tuner/tuner_controller.dart';
+import '../widgets/headstock.dart';
 import '../widgets/hum.dart';
 
 /// The tuner: a huge note, a tick meter with a glowing needle, the six
@@ -22,14 +23,25 @@ class TunerScreen extends StatelessWidget {
         builder: (context, constraints) {
           // Scale the big pieces down on short phones.
           final h = constraints.maxHeight;
-          final noteSize = (h * 0.27).clamp(100.0, 200.0);
-          // Everything but the gaps takes about this much height; the gaps
-          // shrink to fit what's left.
+          final short = h < 600;
+          final noteSize = (h * 0.25).clamp(96.0, 190.0);
+          final rowGap = short ? 44.0 : 50.0;
           final cardAction =
               controller.error != null ||
               (controller.permission != null && controller.permission != MicPermission.granted);
-          final fixed = 312 + noteSize * 0.98 + (cardAction ? 56 : 0);
-          final k = ((h - fixed) / 108).clamp(0.25, 1.0);
+          // On short phones Hum moves up beside the status line, and the card
+          // only shows when it has a button.
+          final showCard = !short || cardAction;
+          // Everything but the gaps takes about this much height; the gaps
+          // shrink to fit what's left.
+          final fixed =
+              44 +
+              noteSize * 0.98 +
+              (short ? 40 : 24) +
+              104 +
+              (HeadstockPicker.button / 2 + rowGap * 2 + 48) +
+              (showCard ? 68 + (cardAction ? 56 : 0) : 0);
+          final k = ((h - 24 - fixed) / 100).clamp(0.2, 1.0);
           final meterWidth = (constraints.maxWidth - 40).clamp(240.0, 330.0);
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -38,15 +50,14 @@ class TunerScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _TuningChip(controller: controller),
-                  SizedBox(height: 18 * k),
+                  SizedBox(height: 14 * k),
                   _BigNote(controller: controller, size: noteSize),
-                  _StatusLine(controller: controller),
-                  SizedBox(height: 26 * k),
+                  _StatusLine(controller: controller, withHum: !showCard),
+                  SizedBox(height: 22 * k),
                   _Meter(controller: controller, width: meterWidth),
-                  SizedBox(height: 40 * k),
-                  _Strings(controller: controller),
-                  SizedBox(height: 24 * k),
-                  _HumCard(controller: controller),
+                  SizedBox(height: 30 * k),
+                  _Strings(controller: controller, rowGap: rowGap),
+                  if (showCard) ...[SizedBox(height: 18 * k), _HumCard(controller: controller)],
                 ],
               ),
             ),
@@ -85,8 +96,8 @@ class _TuningChip extends StatelessWidget {
       label: 'Tuning: $label. Change tuning',
       excludeSemantics: true,
       child: Material(
-        color: Pc.blueTint,
-        shape: const StadiumBorder(side: BorderSide(color: Pc.violetSoft)),
+        color: Pc.surface,
+        shape: const StadiumBorder(side: BorderSide(color: Color(0x33F3F3F1))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => showTuningSheet(context, c),
@@ -102,7 +113,7 @@ class _TuningChip extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: PcFonts.style(size: 14, color: Pc.accent),
+                      style: PcFonts.style(size: 14, color: Pc.text),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -129,7 +140,7 @@ class _ChevronPainter extends CustomPainter {
         ..lineTo(12, 15)
         ..lineTo(18, 9),
       Paint()
-        ..color = Pc.accent
+        ..color = Pc.muted
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
@@ -233,10 +244,14 @@ class _BigNote extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.only(top: size * 0.11, left: 4),
-                child: GradientText(
+                child: Text(
                   octave,
-                  style: PcFonts.style(size: octaveSize, letterSpacingEm: -0.05, height: 1),
-                  gradient: Pc.octaveGradient,
+                  style: PcFonts.style(
+                    size: octaveSize,
+                    letterSpacingEm: -0.05,
+                    height: 1,
+                    color: Pc.accent.withValues(alpha: 0.75),
+                  ),
                 ),
               ),
             ],
@@ -248,16 +263,26 @@ class _BigNote extends StatelessWidget {
 }
 
 class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.controller});
+  const _StatusLine({required this.controller, this.withHum = false});
 
   final TunerController controller;
+  final bool withHum;
 
   @override
   Widget build(BuildContext context) {
     final inTune = controller.mood == HumMood.inTune;
-    return Text(
+    final text = Text(
       _statusText(controller),
       style: PcFonts.style(size: 17, color: inTune ? Pc.accent : Pc.muted),
+    );
+    if (!withHum) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Hum(mood: controller.mood, size: 36),
+        const SizedBox(width: 8),
+        Flexible(child: text),
+      ],
     );
   }
 }
@@ -272,37 +297,67 @@ class _Meter extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final r = c.reading;
-    final cents = (r != null && c.isHearing) ? r.cents.clamp(-50.0, 50.0) : 0.0;
-    final inTune = c.mood == HumMood.inTune;
     final showNeedle = r != null && c.isHearing;
+    final cents = showNeedle ? r.cents.clamp(-50.0, 50.0) : 0.0;
+    final inTune = c.mood == HumMood.inTune;
+    final readout = PcFonts.style(
+      size: 13,
+      color: Pc.muted,
+    ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+    String centsText() {
+      if (!showNeedle) return '±0 cents';
+      final v = r.cents.round();
+      if (v == 0) return '±0 cents';
+      return v > 0 ? '+$v cents' : '\u2212${-v} cents';
+    }
 
     return Semantics(
       label: 'Tuning meter: ${_statusText(c)}',
       excludeSemantics: true,
       child: SizedBox(
         width: width,
-        height: 102,
+        height: 104,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
               left: 0,
               right: 0,
-              top: 12,
-              height: 56,
+              top: 0,
+              child: AnimatedOpacity(
+                opacity: showNeedle ? 1 : 0.5,
+                duration: const Duration(milliseconds: 200),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(centsText(), style: readout.copyWith(color: inTune ? Pc.accent : null)),
+                    Text(
+                      showNeedle ? '${r.frequency.toStringAsFixed(1)} Hz' : '\u2013 Hz',
+                      style: readout,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 30,
+              height: 46,
               child: CustomPaint(painter: _TicksPainter()),
             ),
             AnimatedPositioned(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOut,
               left: width / 2 + cents * width / 100 - 2,
-              top: 0,
+              top: 22,
               child: AnimatedOpacity(
                 opacity: showNeedle ? 1 : 0.25,
                 duration: const Duration(milliseconds: 200),
                 child: Container(
                   width: 4,
-                  height: 80,
+                  height: 62,
                   decoration: BoxDecoration(
                     color: inTune ? Pc.accent : Pc.text,
                     borderRadius: BorderRadius.circular(999),
@@ -316,18 +371,30 @@ class _Meter extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final t in const ['Flat', '0', 'Sharp'])
-                    Text(t, style: PcFonts.style(size: 13, color: Pc.muted)),
-                ],
+            for (final (v, label) in const [
+              (-50, '\u221250'),
+              (-25, '\u221225'),
+              (0, '0'),
+              (25, '+25'),
+              (50, '+50'),
+            ])
+              Positioned(
+                left: (width / 2 + v * width / 100 - 30).clamp(0.0, width - 60),
+                width: 60,
+                bottom: 0,
+                child: Text(
+                  label,
+                  textAlign: v == -50
+                      ? TextAlign.left
+                      : v == 50
+                      ? TextAlign.right
+                      : TextAlign.center,
+                  style: readout.copyWith(
+                    fontSize: 12,
+                    color: v == 0 ? Pc.text.withValues(alpha: 0.7) : null,
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -342,7 +409,7 @@ class _TicksPainter extends CustomPainter {
     final step = (size.width - 2) / (count - 1);
     for (var i = 0; i < count; i++) {
       final d = (i - 20).abs();
-      final h = i == 20 ? 56.0 : (i % 5 == 0 ? 34.0 : 18.0);
+      final h = i == 20 ? 46.0 : (i % 5 == 0 ? 28.0 : 14.0);
       final color = d <= 1
           ? Pc.accent
           : (i % 5 == 0 ? const Color(0x73F3F3F1) : const Color(0x2EF3F3F1));
@@ -362,98 +429,30 @@ class _TicksPainter extends CustomPainter {
 }
 
 class _Strings extends StatelessWidget {
-  const _Strings({required this.controller});
+  const _Strings({required this.controller, required this.rowGap});
 
   final TunerController controller;
+  final double rowGap;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    if (c.chromatic) {
-      return SizedBox(
-        height: 50,
-        child: Center(
-          child: Text('Play any note', style: PcFonts.style(size: 15, color: Pc.muted)),
-        ),
-      );
-    }
-    final strings = c.tuning.strings;
-    return Semantics(
-      container: true,
-      label: c.pinnedString == null
-          ? 'Strings, picked automatically'
-          : 'Strings, tuning ${strings[c.pinnedString!].label}',
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        alignment: WrapAlignment.center,
-        children: [
-          for (var i = 0; i < strings.length; i++)
-            _StringButton(
-              note: strings[i],
-              on: i == c.activeString,
-              pinned: i == c.pinnedString,
-              onTap: () => c.pickString(i),
-            ),
-        ],
-      ),
+    final picker = HeadstockPicker(
+      strings: c.tuning.strings,
+      active: c.chromatic ? -1 : c.activeString,
+      pinned: c.chromatic ? null : c.pinnedString,
+      onPick: c.pickString,
+      rowGap: rowGap,
     );
-  }
-}
-
-class _StringButton extends StatelessWidget {
-  const _StringButton({
-    required this.note,
-    required this.on,
-    required this.pinned,
-    required this.onTap,
-  });
-
-  final Note note;
-  final bool on;
-  final bool pinned;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = on ? Pc.onAccent : Pc.text;
-    return Semantics(
-      button: true,
-      selected: on,
-      label: pinned
-          ? 'Tuning ${note.label}. Tap to pick strings automatically'
-          : 'Tune ${note.label}',
-      excludeSemantics: true,
-      child: Material(
-        color: on ? Pc.text : Colors.transparent,
-        shape: CircleBorder(side: BorderSide(color: on ? Pc.text : Pc.border)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: 50,
-            child: Center(
-              child: Text.rich(
-                TextSpan(
-                  text: note.name,
-                  style: PcFonts.style(
-                    size: 17,
-                    weight: FontWeight.w500,
-                    letterSpacingEm: -0.02,
-                    color: ink,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '${note.octave}',
-                      style: PcFonts.style(size: 11, color: ink.withValues(alpha: 0.6)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    if (!c.chromatic) return picker;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ExcludeSemantics(
+          child: IgnorePointer(child: Opacity(opacity: 0.25, child: picker)),
         ),
-      ),
+        Text('Play any note', style: PcFonts.style(size: 15, color: Pc.muted)),
+      ],
     );
   }
 }

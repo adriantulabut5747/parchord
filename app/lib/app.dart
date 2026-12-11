@@ -7,6 +7,8 @@ import 'screens/tuner_screen.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
 import 'widgets/chrome.dart';
+import 'widgets/grain.dart';
+import 'widgets/scene.dart';
 
 const appVersion = '1.0.0';
 
@@ -118,7 +120,32 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 child: BlueGlow(
                   key: ValueKey(_tab == _tune),
                   fromBottom: _tab == _tune,
-                  strength: _tab == _tune ? 0.42 : 0.30,
+                  strength: _tab == _tune ? 0.42 : 0.16,
+                ),
+              ),
+            ),
+            // The night scene sits low behind the tuner, its strings
+            // shimmering while a string rings and glowing when it's in tune.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 160,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _tab == _tune ? 0.8 : 0,
+                  duration: const Duration(milliseconds: 400),
+                  child: TickerMode(
+                    enabled: _tab == _tune,
+                    child: ListenableBuilder(
+                      listenable: _tuner,
+                      builder: (context, _) => NightScene(
+                        full: false,
+                        energy: _tuner.isHearing ? 1 : 0,
+                        glow: _tuner.mood == HumMood.inTune ? 1 : 0,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -134,6 +161,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ],
               ),
             ),
+            const Positioned.fill(child: Grain()),
           ],
         ),
       ),
