@@ -20,6 +20,10 @@ Status: planning. No app code yet.
 - **Backend (from phase 2):** a small Python service for heavy audio work, since stem splitting is too heavy for most phones.
 - **Website:** optional landing page for the app, to decide later.
 
+## Pricing
+
+**Free** (decided Dec 11, 2026). The tuner runs on the phone and costs nothing to run. The later features do have running costs: stem splitting and chord detection need a GPU server, and lyrics need a paid licence. To keep the app free, the plan for those phases is to keep the costs small (limits per user, running models on the phone where possible, showing only the user's own lyrics or none), and to revisit pricing before phase 2 if costs grow.
+
 ## Phase 1: guitar tuner
 
 ### Recommendation: build our own pitch detection, on the device
@@ -41,7 +45,7 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 - Use an open-source source separation model such as Demucs on the backend. Its six-stem variant separates drums, bass, vocals, guitar, piano and other.
 - **Limit to know:** current models don't reliably separate lead guitar from rhythm guitar. Both usually land in one guitar stem. Splitting them is a research problem, so the plan treats it as a stretch goal.
-- Songs are uploaded, processed on a server with a GPU, and the stems sent back. This brings server costs, so it may need a paid tier.
+- Songs are uploaded, processed on a server with a GPU, and the stems sent back. This brings server costs, so with a free app it needs usage limits, or pricing revisited before launch.
 
 ## Phase 3: chord lists
 
@@ -56,8 +60,7 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 ## Open questions
 
 1. Do you still want a website for parchord alongside the app?
-2. Free, paid, or free with a paid tier for the heavy features?
-3. Any look and feel, logo or colours in mind?
+2. Any look and feel, logo or colours in mind?
 
 ## Next steps
 
