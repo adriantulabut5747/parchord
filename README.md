@@ -1,38 +1,67 @@
 # parchord
 
-The website for parchord. This repo is new, and planning has just started.
+All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-## Planning outline
+Status: planning. No app code yet.
 
-Nothing below is decided yet. The open questions come first, because the answers shape everything else.
+## Product roadmap
 
-### Open questions
+| Phase | Feature | What it does |
+| --- | --- | --- |
+| 1 (v1) | Guitar tuner | Listens through the microphone, shows the note and how sharp or flat it is |
+| 2 | Stem splitter | Splits a song into drums, bass, vocals, guitar and other parts |
+| 3 | Chord lists | Shows the chords of a song, detected from audio or taken from a chord library |
+| 4 | Player with lyrics and chords | Plays a song with synced lyrics and chords on screen |
 
-1. **Purpose:** what is parchord, and what should the site do (inform, sell, collect sign-ups, host an app, show a portfolio)?
-2. **Audience:** who visits, and what should they do once they're there?
-3. **Main pages:** which pages are needed for launch?
-4. **Look and feel:** any brand, colours, logo, or sites you like the style of?
-5. **Content:** who writes and updates the content, and how often?
-6. **Tech preferences:** any framework or tools you already know or want to use?
-7. **Hosting and domain:** is there a domain already? Any preferred host?
+## Proposed stack (proposal, not decided)
 
-### Proposed default stack (proposal only)
+- **App:** Flutter (Dart), one codebase for Android and iOS, with web or desktop later if wanted.
+- **Audio input:** `flutter_audio_capture` or `record` to stream raw microphone samples.
+- **Backend (from phase 2):** a small Python service for heavy audio work, since stem splitting is too heavy for most phones.
+- **Website:** optional landing page for the app, to decide later.
 
-- **Framework:** Astro, which builds fast static pages and can add interactive parts later. If the site turns out to be an app with accounts and dashboards, Next.js would fit better.
-- **Styling:** Tailwind CSS.
-- **Content:** Markdown files in the repo, so pages can be edited without a separate CMS.
-- **Hosting:** Vercel or Netlify, deployed automatically from the `main` branch, with free tiers that cover a small site.
+## Phase 1: guitar tuner
 
-### Proposed page structure (proposal only)
+### Recommendation: build our own pitch detection, on the device
 
-- **Home:** what parchord is, in one screen, with one clear next step.
-- **About:** the story and people behind it.
-- **Features or Services:** what parchord offers.
-- **Contact:** a form or email link.
-- Optional later: **Blog or Updates**, **Pricing**, **FAQ**.
+A tuner has to react within a few milliseconds and work offline, so sending audio to a web API would be too slow and would cost money per use. Pitch detection for a single guitar string is a well-solved problem, so building it ourselves is realistic.
 
-### Next steps
+- **Algorithm:** YIN, the standard for monophonic pitch detection and accurate enough for tuning. Autocorrelation is a simpler fallback.
+- **Shortcut:** `pitch_detector_dart` on pub.dev already implements YIN in Dart. We can start with it and replace it with our own code if we need more control.
+- **Flow:** microphone stream → buffer of about 2048 samples at 44.1 kHz → YIN → frequency in Hz → nearest note and cents off → needle display.
 
-1. Answer the open questions above.
-2. Settle the stack and page list.
-3. Scaffold the site in this repo and set up hosting.
+### v1 scope
+
+- Standard tuning (E A D G B E), with the string picked automatically.
+- Needle or meter showing cents sharp or flat, with an "in tune" signal.
+- Microphone permission handling on Android and iOS.
+- Later in v1 if easy: alternate tunings (Drop D, half-step down, open G), a reference A4 setting (440 Hz by default), and chromatic mode.
+
+## Phase 2: stem splitter
+
+- Use an open-source source separation model such as Demucs on the backend. Its six-stem variant separates drums, bass, vocals, guitar, piano and other.
+- **Limit to know:** current models don't reliably separate lead guitar from rhythm guitar. Both usually land in one guitar stem. Splitting them is a research problem, so the plan treats it as a stretch goal.
+- Songs are uploaded, processed on a server with a GPU, and the stems sent back. This brings server costs, so it may need a paid tier.
+
+## Phase 3: chord lists
+
+- Detect chords from audio with an open-source chord recognition model, run on the backend next to the stem splitter.
+- Chord sheets written by other people are usually copyrighted, so showing them needs a licensed source.
+
+## Phase 4: player with lyrics and chords
+
+- Play the user's own music files, with detected chords shown in time.
+- Lyrics are copyrighted, so displaying them needs a licensed lyrics provider, which usually costs money.
+
+## Open questions
+
+1. Which platforms first: Android, iOS, or both?
+2. Do you still want a website for parchord alongside the app?
+3. Free, paid, or free with a paid tier for the heavy features?
+4. Any look and feel, logo or colours in mind?
+
+## Next steps
+
+1. Answer the open questions.
+2. Scaffold the Flutter app in this repo.
+3. Build the tuner: microphone stream, YIN pitch detection, needle screen.
