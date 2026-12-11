@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: planning. No app code yet.
+Status: v1 tuner in progress. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -163,7 +163,7 @@ None right now. The look, the theme and the mascot are settled.
 
 ## Next steps
 
-1. Scaffold the Flutter app in `app/`, set up for Android.
-2. Build the tuner: microphone stream, YIN pitch detection, needle screen.
+1. ~~Scaffold the Flutter app in `app/`, set up for Android.~~ Done.
+2. ~~Build the tuner: microphone stream, YIN pitch detection, needle screen.~~ First version done; needs testing on real phones.
 3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
 4. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
