@@ -5,7 +5,7 @@ The Flutter app, Android first. Version 1 is the guitar tuner and the chord libr
 ## What's here
 
 - `lib/pitch/yin.dart`: YIN pitch detection, written for this app (no package, no API). Works on 2048-sample buffers at 44.1 kHz.
-- `lib/pitch/notes.dart`: notes, cents and the tunings (Standard, Drop D, Half step down, Open G).
+- `lib/pitch/notes.dart`: notes, cents and the ten tunings (standard, half and whole step down, Drop D, Drop C, Open G, D, E and C, DADGAD).
 - `lib/tuner/tuner_controller.dart`: turns microphone samples into a steady reading: automatic or picked string, chromatic mode, A4 reference, a median filter and smoothing, and Hum's mood.
 - `lib/audio/mic.dart` and `android/app/src/main/kotlin/com/parchord/parchord/MainActivity.kt`: the microphone, read with Android's `AudioRecord` through a platform channel, plus the permission flow.
 - `lib/chords/`: chord spelling from intervals (`chord_theory.dart`), every shape for every chord (`voicings.dart`) and the screen's state, including chord-name search (`chord_library.dart`).

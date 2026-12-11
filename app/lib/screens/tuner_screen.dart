@@ -156,7 +156,13 @@ class _ChevronPainter extends CustomPainter {
 Future<void> showTuningSheet(BuildContext context, TunerController c) {
   return showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
     builder: (context) {
+      Widget heading(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
+        child: Text(text, style: PcFonts.style(size: 13, color: Pc.muted)),
+      );
       Widget option({
         required String title,
         required String subtitle,
@@ -177,22 +183,26 @@ Future<void> showTuningSheet(BuildContext context, TunerController c) {
         );
       }
 
+      Widget tuning(Tuning t) => option(
+        title: t.name,
+        subtitle: t.summary,
+        selected: !c.chromatic && c.tuning.id == t.id,
+        onTap: () => c.setTuning(t),
+      );
+
       return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
               child: Text('Tuning', style: PcFonts.display(34)),
             ),
-            for (final t in Tunings.all)
-              option(
-                title: t.name,
-                subtitle: t.summary,
-                selected: !c.chromatic && c.tuning.id == t.id,
-                onTap: () => c.setTuning(t),
-              ),
+            heading('Standard and lowered'),
+            for (final t in Tunings.everyday) tuning(t),
+            heading('Open and modal'),
+            for (final t in Tunings.open) tuning(t),
+            heading('Anything else'),
             option(
               title: 'Chromatic',
               subtitle: 'Any note, for other instruments too',

@@ -109,6 +109,18 @@ final scenes = <String, Scene>{
     await tap(t, find.bySemanticsLabel('Eighths'));
     await tap(t, find.bySemanticsLabel('Start'), ms: 300);
   },
+  'chords-capo': (t, mic) async {
+    await tap(t, find.bySemanticsLabel('Chords'));
+    await tap(t, find.bySemanticsLabel('A'));
+    await tap(t, find.byTooltip('Capo up a fret'));
+    await tap(t, find.byTooltip('Capo up a fret'));
+    await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, 400));
+    await t.pump(const Duration(milliseconds: 600));
+  },
+  'tunings': (t, mic) async {
+    await tap(t, find.bySemanticsLabel('Tune'));
+    await tap(t, find.bySemanticsLabel(RegExp('^Tuning:')));
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));

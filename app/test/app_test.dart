@@ -133,11 +133,30 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^A minor, Open')), findsOneWidget);
 
     // The next shape moves up the neck.
+    await tester.ensureVisible(find.byTooltip('Next shape'));
     await tester.tap(find.byTooltip('Next shape'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('^A minor, Open')), findsNothing);
 
+    // A capo keeps the chord and moves the shape: A minor at capo 5 is an
+    // E minor shape.
+    await tester.ensureVisible(find.byTooltip('Capo up a fret'));
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('Capo up a fret'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Capo 5'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^A minor, Em shape, capo 5')), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('Capo down a fret'));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
     // Find a chord by name.
+    await tester.ensureVisible(find.byTooltip('Find a chord'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Find a chord'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Bbmaj7');

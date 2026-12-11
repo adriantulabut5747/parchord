@@ -118,4 +118,39 @@ void main() {
     final bb = voicingsFor(const Chord(Root(6, -1), Qualities.minor));
     expect(bb.map((v) => v.tab), contains('x13321'));
   });
+
+  group('capo', () {
+    test('an A at capo 2 is played as a G shape', () {
+      final a = Chord(roots.firstWhere((r) => r.name == 'A'), Qualities.major);
+      final v = capoVoicingsFor(a, 2).first;
+      expect(v.capoShape, 'G');
+      expect(v.frets, [5, 4, 2, 2, 2, 5]);
+      expect(v.positionLabel, 'G shape, capo 2');
+      expect(v.ringsOpen(2), isTrue);
+      expect(v.midi.first, 45, reason: 'the low string sounds A');
+    });
+
+    for (final root in roots) {
+      for (final q in Qualities.all) {
+        test('${Chord(root, q).symbol} works with every capo', () {
+          final chord = Chord(root, q);
+          final pcs = {for (final n in chord.noteNames) n};
+          for (var capo = 1; capo <= 7; capo++) {
+            final shapes = capoVoicingsFor(chord, capo);
+            expect(shapes, isNotEmpty, reason: 'capo $capo');
+            for (final v in shapes) {
+              for (var s = 0; s < 6; s++) {
+                final pc = v.pitchClasses[s];
+                if (pc == null) continue;
+                expect(pcs, contains(chord.nameOf(pc)), reason: '${v.tab} capo $capo');
+                expect(v.frets[s], greaterThanOrEqualTo(capo), reason: '${v.tab} capo $capo');
+              }
+              final bass = v.pitchClasses.firstWhere((p) => p != null)!;
+              expect(bass, root.pc, reason: 'root in the bass, ${v.tab} capo $capo');
+            }
+          }
+        });
+      }
+    }
+  });
 }

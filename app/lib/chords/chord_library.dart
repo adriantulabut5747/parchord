@@ -11,12 +11,29 @@ class ChordLibrary extends ChangeNotifier {
   int _shape = 0;
   bool _showNotes = false;
   bool _lefty = false;
+  int _capo = 0;
+
+  /// The highest capo fret offered.
+  static const maxCapo = 7;
 
   Root get root => roots[_root];
   int get rootIndex => _root;
   Quality get quality => _quality;
   Chord get chord => Chord(root, _quality);
-  List<Voicing> get shapes => voicingsFor(chord);
+  List<Voicing> get shapes {
+    if (_cacheKey != (chord.symbol, _capo)) {
+      _cacheKey = (chord.symbol, _capo);
+      _cache = capoVoicingsFor(chord, _capo);
+    }
+    return _cache;
+  }
+
+  (String, int)? _cacheKey;
+  List<Voicing> _cache = const [];
+
+  /// The capo fret, or 0 for none. With a capo the screen still names the
+  /// chord you hear, and shows the shape your hand makes above the capo.
+  int get capo => _capo;
   int get shapeIndex => _shape.clamp(0, shapes.length - 1);
   Voicing get voicing => shapes[shapeIndex];
   bool get showNotes => _showNotes;
@@ -64,6 +81,15 @@ class ChordLibrary extends ChangeNotifier {
 
   void nextShape() => setShape(shapeIndex + 1);
   void previousShape() => setShape(shapeIndex - 1);
+
+  void setCapo(int fret) {
+    final v = fret.clamp(0, maxCapo);
+    if (v == _capo) return;
+    _capo = v;
+    _shape = 0;
+    _lastFret = voicing.lowestFret;
+    notifyListeners();
+  }
 
   void setShowNotes(bool v) {
     if (v == _showNotes) return;

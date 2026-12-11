@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'chord_theory.dart';
 
 /// Open-string pitch classes of standard tuning, low E first.
@@ -8,7 +10,7 @@ const standardOpenMidi = [40, 45, 50, 55, 59, 64];
 
 /// One way to play a chord on six strings.
 class Voicing {
-  const Voicing(this.frets, this.fingers, this.shape);
+  const Voicing(this.frets, this.fingers, this.shape, {this.capo = 0, this.capoShape});
 
   /// Fret per string, low E first. −1 means the string isn't played,
   /// 0 means it rings open.
@@ -20,14 +22,41 @@ class Voicing {
   /// Where the shape comes from: "Open", "E shape", "A shape" or "D shape".
   final String shape;
 
-  Iterable<int> get _fretted => frets.where((f) => f > 0);
+  /// The fret the capo is clamped at, or 0 for none. With a capo, [frets]
+  /// are still counted from the nut, and a string at the capo's fret with no
+  /// finger rings "open" against the capo.
+  final int capo;
+
+  /// With a capo, the chord the hand makes, such as "G" for an A played as a
+  /// G shape at capo 2.
+  final String? capoShape;
+
+  /// This shape played with a capo at [fret]: every played string moves up.
+  Voicing withCapo(int fret, String shapeName) => Voicing(
+    [for (final f in frets) f < 0 ? f : f + fret],
+    fingers,
+    shape,
+    capo: fret,
+    capoShape: shapeName,
+  );
+
+  /// Whether string [s] rings open, or against the capo.
+  bool ringsOpen(int s) => frets[s] >= 0 && frets[s] == capo && fingers[s] == 0;
+
+  Iterable<int> get _fretted => [
+    for (var s = 0; s < 6; s++)
+      if (frets[s] > 0 && !ringsOpen(s)) frets[s],
+  ];
 
   int get lowestFret => _fretted.isEmpty ? 0 : _fretted.reduce((a, b) => a < b ? a : b);
   int get highestFret => _fretted.isEmpty ? 0 : _fretted.reduce((a, b) => a > b ? a : b);
 
   /// The fret drawn at the top of the diagram: 1 when the shape fits next to
   /// the nut, otherwise its lowest fretted note.
-  int get baseFret => highestFret <= 4 ? 1 : lowestFret;
+  int get baseFret {
+    if (highestFret <= 4) return 1;
+    return capo > 0 ? math.min(capo, lowestFret) : lowestFret;
+  }
 
   bool get isOpen => baseFret == 1;
 
@@ -74,7 +103,11 @@ class Voicing {
       )
       .join();
 
-  String get positionLabel => isOpen || shape == 'Open' ? shape : '$shape, fret $lowestFret';
+  String get positionLabel {
+    if (capo > 0 && capoShape != null) return '$capoShape shape, capo $capo';
+    if (capo > 0) return '$shape, fret $lowestFret, capo $capo';
+    return isOpen || shape == 'Open' ? shape : '$shape, fret $lowestFret';
+  }
 }
 
 class Barre {
@@ -362,5 +395,35 @@ List<Voicing> voicingsFor(Chord chord) {
     if (ao != bo) return ao ? -1 : 1;
     return a.lowestFret.compareTo(b.lowestFret);
   });
+  return out;
+}
+
+/// The shapes for [chord] with a capo at [capo].
+///
+/// First the open shapes that sound as [chord] above the capo (an A at
+/// capo 2 is played as a G shape), then the movable shapes that fit above
+/// the capo with no open strings.
+List<Voicing> capoVoicingsFor(Chord chord, int capo) {
+  if (capo <= 0) return voicingsFor(chord);
+  final shapeRoot = roots.firstWhere((r) => r.pc == (chord.root.pc - capo) % 12);
+  final shapeChord = Chord(shapeRoot, chord.quality);
+  final out = <Voicing>[
+    for (final v in voicingsFor(shapeChord))
+      if (v.shape == 'Open' && v.highestFret + capo <= 15) v.withCapo(capo, shapeChord.symbol),
+  ];
+  for (final v in voicingsFor(chord)) {
+    if (v.shape == 'Open' || v.frets.contains(0) || v.lowestFret <= capo) continue;
+    final moved = Voicing(v.frets, v.fingers, v.shape, capo: capo);
+    if (!out.any((o) => o.tab == moved.tab)) out.add(moved);
+  }
+  if (out.isEmpty) {
+    // Nothing fits as it is: move the shape chord's barre shapes up by the
+    // capo, so the hand still has something to play.
+    for (final v in voicingsFor(shapeChord)) {
+      if (v.shape == 'Open' || v.highestFret + capo > 20) continue;
+      final moved = v.withCapo(capo, shapeChord.symbol);
+      out.add(Voicing(moved.frets, moved.fingers, moved.shape, capo: capo));
+    }
+  }
   return out;
 }
