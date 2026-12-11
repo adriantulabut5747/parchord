@@ -102,6 +102,13 @@ final scenes = <String, Scene>{
     await t.pump(const Duration(milliseconds: 160));
     await t.pump(const Duration(milliseconds: 16));
   },
+  'metronome': (t, mic) async => tap(t, find.bySemanticsLabel('Tempo')),
+  'metronome-playing': (t, mic) async {
+    await tap(t, find.bySemanticsLabel('Tempo'));
+    await tap(t, find.bySemanticsLabel('Beat 3, normal'));
+    await tap(t, find.bySemanticsLabel('Eighths'));
+    await tap(t, find.bySemanticsLabel('Start'), ms: 300);
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));
@@ -129,7 +136,7 @@ void main() {
       final name = '${e.key}-${s.key}';
       if (only != null && !RegExp(only).hasMatch(name)) continue;
       if (s.key != 'phone' &&
-          !const {'home', 'tuner-intune', 'chords', 'chords-bm7'}.contains(e.key)) {
+          !const {'home', 'tuner-intune', 'chords', 'chords-bm7', 'metronome'}.contains(e.key)) {
         continue;
       }
       testWidgets(name, (t) => shoot(t, name, s.value, e.value));

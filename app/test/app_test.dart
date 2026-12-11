@@ -28,7 +28,7 @@ void main() {
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(2));
+    expect(find.text('Ready'), findsNWidgets(3));
     expect(find.text('Soon'), findsNWidgets(2));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
@@ -150,5 +150,35 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(speaker.played, hasLength(1));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the metronome starts, stops and takes tapped tempo', (tester) async {
+    final speaker = SilentSpeaker();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(source: FakeMic(), speaker: speaker, now: DateTime(2026, 12, 11, 20)),
+    );
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Tempo').last);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('96'), findsOneWidget);
+    expect(find.textContaining('Moderato', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Faster'));
+    await tester.pump();
+    expect(find.text('97'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Start'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(speaker.looping, isNotNull);
+    await tester.tap(find.bySemanticsLabel('Beat 2, normal'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.bySemanticsLabel('Beat 2, silent'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Stop'));
+    await tester.pump();
+    expect(speaker.looping, isNull);
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }

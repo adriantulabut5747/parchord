@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: the tuner and the chord library are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner, the chord library and the metronome are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -10,7 +10,7 @@ Status: the tuner and the chord library are built and need testing on real phone
 | --- | --- | --- |
 | 1 (v1) | Guitar tuner | Listens through the microphone, shows the note and how sharp or flat it is. Built. |
 | 1 (v1) | Chord library | Every chord in 17 types across 12 keys, with each shape up the neck, finger and note labels, and a strum you can hear. Runs on the phone. Built. |
-| 1 | Metronome | Tap tempo, accented beats and subdivisions, made on the phone |
+| 1 (v1) | Metronome | A wooden metronome whose weight slides with the tempo, tap tempo, accented or silent beats, and eighths, triplets or sixteenths, all made on the phone. Built. |
 | 1 | Alternate tunings and capo | More tunings in the tuner, and a capo setting that moves chord shapes and names |
 | 1 | Scales and chord progressions | Scale shapes on the neck, and common progressions in any key to play along with |
 | 1 | Practice tracker | Practice time and streaks kept on the phone, with Hum cheering you on |
@@ -97,8 +97,9 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 ### App screens
 
 - **Tuner:** a huge note in Inter Tight, a thin tick meter with a glowing needle, six round string buttons (the picked one is the white pill), a "Listening" card, and a floating pill tab bar.
-- **Home:** the tools as big numbered rows (Tuner and Chords ready, the rest marked Soon) and a "Tune up" pill button.
+- **Home:** the tools as big numbered rows (Tuner, Chords and Metronome ready, the rest marked Soon) and a "Tune up" pill button.
 - **Chords:** a big chord name, a rosewood neck with pearl block inlays and glass finger dots that slide up the neck between shapes, root and type pickers, a Fingers or Notes switch, and a search for typing a chord name. Tap the neck to strum it.
+- **Tempo:** a walnut pyramid metronome with a brass weight that sits higher for slow tempos and points at the tempo on its scale, the tempo with its Italian name, the beats of the bar (tap one for accent, normal or silent), subdivisions drawn as notes, tap tempo, a glass play button, and Hum nodding along. The tab bar is now Home, Tune, Chords and Tempo; the player stays on Home as Soon.
 
 ### Mark and 3D
 
@@ -183,6 +184,7 @@ None right now. The look, the theme and the mascot are settled.
 1. ~~Scaffold the Flutter app in `app/`, set up for Android.~~ Done.
 2. ~~Build the tuner: microphone stream, YIN pitch detection, needle screen.~~ First version done; needs testing on real phones.
 3. ~~Build the chord library.~~ Done; needs testing on real phones.
-4. Build the rest of phase 1 in the roadmap's order, starting with the metronome.
-5. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
-6. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
+4. ~~Build the metronome.~~ Done; needs testing on real phones.
+5. Build the rest of phase 1 in the roadmap's order, starting with alternate tunings and capo.
+6. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
+7. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.

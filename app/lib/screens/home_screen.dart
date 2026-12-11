@@ -8,10 +8,17 @@ import '../widgets/scene.dart';
 
 /// Home: Hum says hello, and the tools are big numbered rows.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onTuneUp, required this.onChords, this.now});
+  const HomeScreen({
+    super.key,
+    required this.onTuneUp,
+    required this.onChords,
+    required this.onMetronome,
+    this.now,
+  });
 
   final VoidCallback onTuneUp;
   final VoidCallback onChords;
+  final VoidCallback onMetronome;
 
   /// For tests; defaults to the current time.
   final DateTime? now;
@@ -28,8 +35,15 @@ class HomeScreen extends StatelessWidget {
     final tools = [
       _Tool('01', 'Tuner', 'Tune any string by ear or by tap.', live: true, onTap: onTuneUp),
       _Tool('02', 'Chords', '204 chords, every shape up the neck.', live: true, onTap: onChords),
-      const _Tool('03', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
-      const _Tool('04', 'Player', 'Your songs with lyrics and chords.'),
+      _Tool(
+        '03',
+        'Metronome',
+        'Tap the tempo, set the accents, keep time.',
+        live: true,
+        onTap: onMetronome,
+      ),
+      const _Tool('04', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
+      const _Tool('05', 'Player', 'Your songs with lyrics and chords.'),
     ];
     final headline = PcFonts.display(46)
         .copyWith(shadows: const [Shadow(color: Color(0x99000000), blurRadius: 18)]);

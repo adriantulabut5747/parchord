@@ -92,32 +92,37 @@ class Synth {
     return _finish(out, 0.5);
   }
 
-  /// A short wooden click. [accent] is the first beat of the bar: higher and
-  /// louder.
-  Float32List click({bool accent = false, double seconds = 0.06}) {
+  /// A wood-block click: a short noise strike ringing three body modes.
+  /// [accent] is higher and louder, for the first beat of the bar.
+  Float32List click({bool accent = false, double seconds = 0.07}) {
     final out = Float32List((seconds * sampleRate).round());
-    final f0 = accent ? 1850.0 : 1250.0;
-    var phase = 0.0;
+    final f0 = accent ? 1580.0 : 1080.0;
+    const ratios = [1.0, 2.31, 3.87];
+    const amps = [1.0, 0.42, 0.18];
+    const decays = [62.0, 95.0, 150.0];
     for (var i = 0; i < out.length; i++) {
       final t = i / sampleRate;
-      final f = f0 * (1 + 0.6 * math.exp(-t * 300));
-      phase += 2 * math.pi * f / sampleRate;
-      final env = math.exp(-t * (accent ? 70 : 85));
-      final tick = i < 30 ? (_rng.nextDouble() * 2 - 1) * (1 - i / 30) * 0.5 : 0.0;
-      out[i] =
-          ((math.sin(phase) * 0.8 + math.sin(phase * 2.71) * 0.2) * env + tick) *
-          (accent ? 0.95 : 0.6);
+      var v = 0.0;
+      for (var k = 0; k < 3; k++) {
+        v += math.sin(2 * math.pi * f0 * ratios[k] * t) * amps[k] * math.exp(-t * decays[k]);
+      }
+      // The strike itself: two milliseconds of noise.
+      final strike = i < 90 ? (_rng.nextDouble() * 2 - 1) * (1 - i / 90) * 0.35 : 0.0;
+      out[i] = (v * 0.62 + strike) * (accent ? 0.95 : 0.62);
     }
     return out;
   }
 
-  /// One bar of clicks at [bpm], [beats] beats long, the first accented.
-  /// [subdivision] adds quieter clicks between beats (2 for eighths).
+  /// One bar of clicks at [bpm], [beats] beats long. [levels] gives each
+  /// beat 2 (accent), 1 (normal) or 0 (silent); without it, the beats in
+  /// [accents] are accented. [subdivision] adds quieter clicks between
+  /// beats (2 for eighths, 3 for triplets, 4 for sixteenths).
   Float32List bar({
     required double bpm,
     required int beats,
     int subdivision = 1,
     Set<int> accents = const {0},
+    List<int>? levels,
   }) {
     final beatLen = 60 / bpm * sampleRate;
     final out = Float32List((beatLen * beats).round());
@@ -125,10 +130,12 @@ class Synth {
     final weak = click();
     final soft = click(seconds: 0.04);
     for (var b = 0; b < beats; b++) {
+      final level = levels != null ? levels[b] : (accents.contains(b) ? 2 : 1);
       for (var s = 0; s < subdivision; s++) {
+        if (s == 0 && level == 0) continue;
         final at = (b * beatLen + s * beatLen / subdivision).round();
-        final src = s > 0 ? soft : (accents.contains(b) ? strong : weak);
-        final g = s > 0 ? 0.45 : 1.0;
+        final src = s > 0 ? soft : (level == 2 ? strong : weak);
+        final g = s > 0 ? 0.4 : 1.0;
         for (var i = 0; i < src.length && at + i < out.length; i++) {
           out[at + i] += src[i] * g;
         }

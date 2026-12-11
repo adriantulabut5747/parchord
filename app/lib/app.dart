@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'audio/mic.dart';
-import 'chords/chord_library.dart';
 import 'audio/mic_factory.dart';
 import 'audio/speaker.dart';
 import 'audio/speaker_factory.dart';
+import 'chords/chord_library.dart';
+import 'metronome/metronome.dart';
 import 'screens/chords_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/metronome_screen.dart';
 import 'screens/tuner_screen.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
@@ -50,11 +52,12 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  static const _tabs = ['Home', 'Tune', 'Chords', 'Player'];
+  static const _tabs = ['Home', 'Tune', 'Chords', 'Tempo'];
   static const _tune = 1;
 
   late final TunerController _tuner = TunerController(source: widget.source);
   final _chords = ChordLibrary();
+  late final Metronome _metronome = Metronome(speaker: widget.speaker);
   int _tab = 0;
   bool _foreground = true;
 
@@ -69,12 +72,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _tuner.dispose();
     _chords.dispose();
+    _metronome.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    // The phone stops the loop when the app goes to the background.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _metronome.stop();
     _syncMic();
   }
 
@@ -96,13 +102,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final body = switch (_tab) {
-      0 => HomeScreen(onTuneUp: () => _select(_tune), onChords: () => _select(2), now: widget.now),
+      0 => HomeScreen(
+        onTuneUp: () => _select(_tune),
+        onChords: () => _select(2),
+        onMetronome: () => _select(3),
+        now: widget.now,
+      ),
       1 => TunerScreen(controller: _tuner),
       2 => ChordsScreen(library: _chords, speaker: widget.speaker),
-      _ => const _SoonScreen(
-        title: 'Player',
-        line: 'Your songs with lyrics and chords. Coming in a later version.',
-      ),
+      _ => MetronomeScreen(metronome: _metronome),
     };
 
     return PopScope(
@@ -249,30 +257,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SoonScreen extends StatelessWidget {
-  const _SoonScreen({required this.title, required this.line});
-
-  final String title;
-  final String line;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const PcTag('Soon'),
-          const SizedBox(height: 18),
-          Semantics(header: true, child: Text(title, style: PcFonts.display(46))),
-          const SizedBox(height: 12),
-          Text(line, style: PcFonts.style(size: 17, color: Pc.muted, height: 1.4)),
-        ],
       ),
     );
   }
