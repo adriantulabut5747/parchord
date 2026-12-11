@@ -94,7 +94,7 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 ### Mark and 3D
 
 - **Mark:** a guitar pick in glossy blue glass, the same finish as Morphy's 3D logo. The mockups draw it in 2D as a stand-in.
-- **Mascot: Hum,** a drop of blue glass that hums along with your strings (decided Dec 12, 2026). Calm, a little shy, happiest when you're in tune. Its face is only two pill eyes and a small mouth.
+- **Mascot: Hum,** a drop of blue glass that hums along with your strings (confirmed Dec 12, 2026, over a second idea, Riff, a small glass guitar). Calm, a little shy, happiest when you're in tune. Its face is only two pill eyes and a small mouth.
   - **Moods:** listening (rings ripple out), flat (sinks and squashes, looks down), sharp (stretches up, eyes wide), in tune (glows lavender and smiles).
   - **Where it shows up:** the tuner (live reactions), home (hello), waiting screens (humming while a song splits) and the website hero. Never more than one Hum on a screen.
 
@@ -159,11 +159,11 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Open questions
 
-1. Does Hum feel right as parchord's mascot?
+None right now. The look, the theme and the mascot are settled.
 
 ## Next steps
 
 1. Scaffold the Flutter app in `app/`, set up for Android.
 2. Build the tuner: microphone stream, YIN pitch detection, needle screen.
 3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
-4. Settle the look and feel from the mockups before styling the app and site.
+4. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
