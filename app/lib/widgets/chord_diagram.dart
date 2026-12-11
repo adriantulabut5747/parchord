@@ -81,7 +81,7 @@ class _ChordDiagramState extends State<ChordDiagram> with SingleTickerProviderSt
       semantics.write(
         '${strings[s]} string ${f < 0
             ? 'not played'
-            : f == 0
+            : v.ringsOpen(s)
             ? 'open, ${notes[s]}'
             : 'fret $f, finger ${v.fingers[s]}, ${notes[s]}'}. ',
       );
@@ -220,13 +220,27 @@ class ChordDiagramPainter extends CustomPainter {
     for (var s = 0; s < 6; s++) {
       final x = stringX(s);
       final y = markerH / 2 - 1;
-      _marker(canvas, Offset(x, y), from.frets[s], fromChord, from, s, 1 - t);
-      _marker(canvas, Offset(x, y), to.frets[s], chord, to, s, t);
+      _marker(
+        canvas,
+        Offset(x, y),
+        from.ringsOpen(s) ? 0 : from.frets[s],
+        fromChord,
+        from,
+        s,
+        1 - t,
+      );
+      _marker(canvas, Offset(x, y), to.ringsOpen(s) ? 0 : to.frets[s], chord, to, s, t);
     }
 
     // Barres, under the dots.
     canvas.save();
     canvas.clipRect(boardRect.inflate(2));
+    // The capo, clamped just behind its fret wire, slides with the window.
+    if (from.capo > 0 || to.capo > 0) {
+      final c0 = from.capo > 0 ? from.capo : to.capo, c1 = to.capo > 0 ? to.capo : from.capo;
+      final opacity = from.capo > 0 && to.capo > 0 ? 1.0 : (to.capo > 0 ? t : 1 - t);
+      _capo(canvas, boardRect, wireY(_lerp(c0.toDouble(), c1.toDouble(), t)), fretGap, opacity);
+    }
     for (final b in from.barres) {
       _barre(canvas, b, stringX, dotY, stringGap, fretGap, 1 - t);
     }
@@ -238,7 +252,8 @@ class ChordDiagramPainter extends CustomPainter {
     // that comes or goes fades and scales.
     final radius = math.min(stringGap, fretGap) * 0.38;
     for (var s = 0; s < 6; s++) {
-      final f0 = from.frets[s], f1 = to.frets[s];
+      // A string ringing against the capo has no finger, so no dot.
+      final f0 = from.ringsOpen(s) ? 0 : from.frets[s], f1 = to.ringsOpen(s) ? 0 : to.frets[s];
       final x = stringX(s);
       final inBarre1 = to.barres.any((b) => b.fret == f1 && s >= b.fromString && s <= b.toString_);
       final inBarre0 = from.barres.any(
@@ -492,6 +507,58 @@ class ChordDiagramPainter extends CustomPainter {
     if (root) {
       canvas.drawCircle(c, 2.2, Paint()..color = Pc.accent.withValues(alpha: opacity));
     }
+  }
+
+  /// A capo: a rubber pad across every string with a nickel clamp on top.
+  void _capo(Canvas canvas, Rect board, double wire, double fretGap, double opacity) {
+    if (opacity <= 0.01) return;
+    final h = fretGap * 0.3;
+    final rect = Rect.fromLTRB(
+      board.left - 4,
+      wire - h - fretGap * 0.06,
+      board.right + 4,
+      wire - fretGap * 0.06,
+    );
+    canvas.saveLayer(rect.inflate(14), Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.shift(const Offset(0, 3)), Radius.circular(h / 2)),
+      Paint()
+        ..color = const Color(0x99000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(h / 2));
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          rect.topCenter,
+          rect.bottomCenter,
+          const [Color(0xFF5A5E68), Color(0xFF2A2C33), Color(0xFF15161A)],
+          const [0, 0.45, 1],
+        ),
+    );
+    // Nickel bar along the top edge.
+    final bar = Rect.fromLTRB(rect.left + 3, rect.top + 2, rect.right - 3, rect.top + h * 0.3);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bar, Radius.circular(bar.height / 2)),
+      Paint()
+        ..shader = ui.Gradient.linear(bar.topCenter, bar.bottomCenter, const [
+          Color(0xFFF4F6FA),
+          Color(0xFF9EA3AD),
+        ]),
+    );
+    _text(
+      canvas,
+      'CAPO',
+      rect.center.translate(0, h * 0.12),
+      PcFonts.style(
+        size: h * 0.42,
+        weight: FontWeight.w500,
+        color: const Color(0xCCE9E4D6),
+        height: 1,
+      ),
+    );
+    canvas.restore();
   }
 
   void _barre(

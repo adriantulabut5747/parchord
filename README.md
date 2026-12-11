@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: the tuner, the chord library and the metronome are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner, the chord library, the metronome, and tunings and capo are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -11,7 +11,7 @@ Status: the tuner, the chord library and the metronome are built and need testin
 | 1 (v1) | Guitar tuner | Listens through the microphone, shows the note and how sharp or flat it is. Built. |
 | 1 (v1) | Chord library | Every chord in 17 types across 12 keys, with each shape up the neck, finger and note labels, and a strum you can hear. Runs on the phone. Built. |
 | 1 (v1) | Metronome | A wooden metronome whose weight slides with the tempo, tap tempo, accented or silent beats, and eighths, triplets or sixteenths, all made on the phone. Built. |
-| 1 | Alternate tunings and capo | More tunings in the tuner, and a capo setting that moves chord shapes and names |
+| 1 (v1) | Alternate tunings and capo | Ten tunings in the tuner (standard, lowered, dropped, open and DADGAD), and a capo in the chord library that keeps the chord you hear and shows the shape your hand plays above the capo. Built. |
 | 1 | Scales and chord progressions | Scale shapes on the neck, and common progressions in any key to play along with |
 | 1 | Practice tracker | Practice time and streaks kept on the phone, with Hum cheering you on |
 | 1 | Recorder and looper | Record yourself and loop it, kept on the phone |
@@ -163,6 +163,7 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 - Open shapes written by hand, plus movable E, A and D shapes, so every chord has several shapes up the neck. Tests check every shape: only the chord's notes, the root in the bass, playable fingering.
 - Notes are spelled from intervals, so B♭m shows D♭ and F♯ shows A♯.
 - The strum is made on the phone with a plucked string model, and plays through Android's `AudioTrack` (Web Audio in the browser preview). No samples or recordings are used.
+- **Capo:** pick a capo fret and the library still names the chord you hear. It shows the open shape your hand plays above the capo (an A at capo 2 is a G shape), with the capo drawn on the neck, then the barre shapes that fit above it. Shapes are for standard tuning.
 - Chord shapes are facts about the guitar, so there's no copyright question. No song chord sheets are included.
 
 ## Phase 3: chord lists
@@ -185,6 +186,7 @@ None right now. The look, the theme and the mascot are settled.
 2. ~~Build the tuner: microphone stream, YIN pitch detection, needle screen.~~ First version done; needs testing on real phones.
 3. ~~Build the chord library.~~ Done; needs testing on real phones.
 4. ~~Build the metronome.~~ Done; needs testing on real phones.
-5. Build the rest of phase 1 in the roadmap's order, starting with alternate tunings and capo.
-6. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
-7. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
+5. ~~Add alternate tunings and a capo.~~ Done.
+6. Build the rest of phase 1 in the roadmap's order, starting with scales and chord progressions.
+7. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
+8. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.

@@ -92,5 +92,30 @@ class Tunings {
     Note(38), Note(43), Note(50), Note(55), Note(59), Note(62), //
   ]);
 
-  static const all = [standard, dropD, halfStepDown, openG];
+  static const wholeStepDown = Tuning('whole-step-down', 'Whole step down', [
+    Note(38), Note(43), Note(48), Note(53), Note(57), Note(62), //
+  ]);
+  static const dropC = Tuning('drop-c', 'Drop C', [
+    Note(36), Note(43), Note(48), Note(53), Note(57), Note(62), //
+  ]);
+  static const openD = Tuning('open-d', 'Open D', [
+    Note(38), Note(45), Note(50), Note(54), Note(57), Note(62), //
+  ]);
+  static const openE = Tuning('open-e', 'Open E', [
+    Note(40), Note(47), Note(52), Note(56), Note(59), Note(64), //
+  ]);
+  static const openC = Tuning('open-c', 'Open C', [
+    Note(36), Note(43), Note(48), Note(55), Note(60), Note(64), //
+  ]);
+  static const dadgad = Tuning('dadgad', 'DADGAD', [
+    Note(38), Note(45), Note(50), Note(55), Note(57), Note(62), //
+  ]);
+
+  /// Standard, lowered and dropped tunings.
+  static const everyday = [standard, dropD, halfStepDown, wholeStepDown, dropC];
+
+  /// Open and modal tunings, for slide and fingerstyle.
+  static const open = [openG, openD, openE, openC, dadgad];
+
+  static const all = [...everyday, ...open];
 }

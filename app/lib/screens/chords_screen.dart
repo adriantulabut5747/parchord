@@ -461,23 +461,31 @@ class _Pickers extends StatelessWidget {
         const SizedBox(height: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: Text(
-                    library.quality.blurb,
-                    key: ValueKey(library.quality.id),
-                    style: PcFonts.style(size: 14, color: Pc.muted, height: 1.35),
-                  ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                layoutBuilder: (current, previous) =>
+                    Stack(alignment: Alignment.topLeft, children: [...previous, ?current]),
+                child: Text(
+                  library.quality.blurb,
+                  key: ValueKey(library.quality.id),
+                  style: PcFonts.style(size: 14, color: Pc.muted, height: 1.35),
                 ),
               ),
-              const SizedBox(width: 12),
-              _Segmented(
-                labels: const ['Fingers', 'Notes'],
-                selected: library.showNotes ? 1 : 0,
-                onSelected: (i) => library.setShowNotes(i == 1),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                runSpacing: 10,
+                children: [
+                  _CapoStepper(library: library),
+                  _Segmented(
+                    labels: const ['Fingers', 'Notes'],
+                    selected: library.showNotes ? 1 : 0,
+                    onSelected: (i) => library.setShowNotes(i == 1),
+                  ),
+                ],
               ),
             ],
           ),
@@ -485,6 +493,94 @@ class _Pickers extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Capo: minus, the fret, plus. The chord you hear stays the same; the
+/// shape moves to what your hand plays above the capo.
+class _CapoStepper extends StatelessWidget {
+  const _CapoStepper({required this.library});
+
+  final ChordLibrary library;
+
+  Widget _side(String tooltip, bool plus, VoidCallback? onTap) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: tooltip,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox.square(
+          dimension: 40,
+          child: Opacity(
+            opacity: onTap == null ? 0.3 : 1,
+            child: Center(
+              child: CustomPaint(size: const Size(12, 12), painter: _PlusMinusPainter(plus)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final capo = library.capo;
+    return Container(
+      height: 44,
+      decoration: ShapeDecoration(
+        shape: StadiumBorder(side: BorderSide(color: capo > 0 ? Pc.accent : Pc.border)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _side('Capo down a fret', false, capo > 0 ? () => library.setCapo(capo - 1) : null),
+          Semantics(
+            label: capo == 0 ? 'No capo' : 'Capo on fret $capo',
+            excludeSemantics: true,
+            child: SizedBox(
+              width: 62,
+              child: Text(
+                capo == 0 ? 'No capo' : 'Capo $capo',
+                textAlign: TextAlign.center,
+                style: PcFonts.style(
+                  size: 15,
+                  weight: capo > 0 ? FontWeight.w500 : FontWeight.w400,
+                  color: capo > 0 ? Pc.accent : Pc.text.withValues(alpha: 0.85),
+                ),
+              ),
+            ),
+          ),
+          _side(
+            'Capo up a fret',
+            true,
+            capo < ChordLibrary.maxCapo ? () => library.setCapo(capo + 1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlusMinusPainter extends CustomPainter {
+  _PlusMinusPainter(this.plus);
+  final bool plus;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Pc.text
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final c = size.center(Offset.zero);
+    canvas.drawLine(c.translate(-6, 0), c.translate(6, 0), p);
+    if (plus) canvas.drawLine(c.translate(0, -6), c.translate(0, 6), p);
+  }
+
+  @override
+  bool shouldRepaint(_PlusMinusPainter old) => old.plus != plus;
 }
 
 /// A horizontal row that keeps its selected item in view.
