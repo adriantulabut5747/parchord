@@ -94,7 +94,9 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 ### Mark and 3D
 
 - **Mark:** a guitar pick in glossy blue glass, the same finish as Morphy's 3D logo. The mockups draw it in 2D as a stand-in.
-- **Mascot:** dropped for now, since appmorphy.com has none.
+- **Mascot: Hum,** a drop of blue glass that hums along with your strings (decided Dec 12, 2026). Calm, a little shy, happiest when you're in tune. Its face is only two pill eyes and a small mouth.
+  - **Moods:** listening (rings ripple out), flat (sinks and squashes, looks down), sharp (stretches up, eyes wide), in tune (glows lavender and smiles).
+  - **Where it shows up:** the tuner (live reactions), home (hello), waiting screens (humming while a song splits) and the website hero. Never more than one Hum on a screen.
 
 ## Blender asset spec
 
@@ -104,6 +106,14 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 - **Material:** blue glass, from #8E97FF at the top left to #3446F0 and #1F27A8 at the bottom, a lavender (#C3CAFF) rim light and one bright highlight top left.
 - **Delivery:** transparent PNGs at 1024px and 2048px for the app icon, website and store listing, plus a short turntable video for the website.
 
+### Hum (mascot)
+
+- **Shape:** a soft rounded drop, about as wide as it is tall, floating just above the ground with a soft shadow.
+- **Material:** the same blue glass as the mark (#C3CAFF highlight, #7884FF, #3446F0, #1F27A8 at the edge), a lavender rim light, one bright highlight top left. Eyes and mouth in #F3F3F1, slightly glowing.
+- **Rig:** body squash and stretch, two pill eyes (height, blink, look direction), mouth shapes (none, small smile, small "o", slight frown), and the sound rings as a separate animated mesh.
+- **Animations:** idle float, listening (rings ripple out), flat (sink and squash), sharp (stretch up), in tune (glow and smile), hello, humming while waiting.
+- **Delivery:** pre-rendered image sequences or a Rive file for the app (smooth on cheap phones, keeps the app small), transparent PNG stills of each mood for the website and store, and a GLB under about 15,000 triangles in case we use live 3D later.
+
 ### Guitars
 
 - **Hero guitar (website, store):** a full electric guitar in the same blue glass, lit from behind with the hero's blue glow, rendered as high-resolution stills and a short turntable video.
@@ -111,7 +121,7 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 
 ### How 3D ships in the Flutter app
 
-- **Stills and video:** the mark and hero guitar ship as images and video, which keeps the app small and smooth on cheap phones.
+- **Stills and video:** the mark and hero guitar ship as images and video, and Hum as image sequences or Rive, which keeps the app small and smooth on cheap phones.
 - **Real-time 3D, if added later:** `flutter_scene` (glTF/GLB on Flutter GPU), with `model_viewer_plus` as the fallback.
 
 ## Phase 1: guitar tuner
@@ -149,7 +159,7 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Open questions
 
-1. Keep the app mascot-free, or design a new mascot to fit this look?
+1. Does Hum feel right as parchord's mascot?
 
 ## Next steps
 
