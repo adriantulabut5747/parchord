@@ -55,7 +55,7 @@ One repo with two folders, so the app and site share one plan, one issue list an
 
 Goal: a look that feels made by hand for guitar players, not a generic app template.
 
-### Direction: Pedalboard
+### Direction A: Pedalboard
 
 The app feels like real stage gear.
 
@@ -65,7 +65,20 @@ The app feels like real stage gear.
 - **Tuner screen:** a 3D guitar headstock with six real tuning pegs you tap to pick a string, an LED strip meter instead of a needle, a big note with the cents readout, and Pip reacting underneath.
 - **Website:** the same pedalboard language, a hero with a 3D guitar render and Pip, the roadmap shown as a taped setlist, and an "Ask Pip" support section.
 
-### Mascot: Pip
+### Direction B: Liner Notes
+
+The app feels like a printed album sleeve or gig zine.
+
+- **Print look:** warm paper, two riso inks (blue #3255A4 and fluoro pink #FF48B0), halftone dots, a slight off-register pink shadow on headlines, yellow tape labels.
+- **Type:** Big Shoulders Display, a tall condensed headline font, with Instrument Sans for text.
+- **Tuner screen:** a huge printed note, a ruler-style scale with a pointer, and a guitar neck where you tap a string; the string you're tuning vibrates in pink.
+- **Home and website:** features are a numbered track list (Side A), the roadmap reads like liner notes.
+- **Mascot: Twang,** a tuning fork. Prongs droop when flat, stiffen when sharp, and ring out in pink when a string is true.
+- **3D guitars:** toon-shaded in Blender (ink outlines with Freestyle or an outline modifier, flat two-ink colours, halftone shading), so renders look printed and match the 2D screens.
+
+Both directions are on the mockup canvas side by side. One gets picked, or parts of each get mixed.
+
+### Mascot for direction A: Pip
 
 A living guitar pick with tuning-peg ears. Cheerful, a little dramatic, always on your side.
 
@@ -78,13 +91,19 @@ The mockups draw Pip and the headstock as flat browser graphics to show layout, 
 
 ## Blender asset spec
 
-### Pip (mascot)
+### Pip (mascot for direction A)
 
 - **Shape:** a guitar pick body, rounded triangle pointing down, about 1.1 times taller than wide, with two chrome tuning-peg ears on short stalks.
 - **Material:** soft clay or vinyl-toy look, mustard #F2B544 with a warm darker edge, a soft highlight top left, blush on the cheeks. Eyes are simple white with dark pupils so they read at small sizes.
 - **Rig:** body squash and stretch, eyes (look direction, blink), brows, mouth shapes (smile, open grin, worried wobble, "o"), and small arms for waving and strumming.
 - **Animations:** idle loop, flat (sink and worry), sharp (stretch and startle), in tune (jump and cheer), wave hello, strum while waiting, hold a sign.
 - **Delivery:** one GLB per animation set, under about 15,000 triangles, textures at 1024 px or less. Also render a transparent PNG turnaround and each mood still for the website and store listing.
+
+### Twang (mascot for direction B)
+
+- **Shape:** a tuning fork, two prongs on a round head with the face, a short stem underneath.
+- **Material:** toon shading in riso blue with a pink offset shadow and halftone dots, ink outline.
+- **Rig and animations:** prongs bend in and out (flat, sharp), vibrate when ringing, eyes and mouth shapes as for Pip. Same delivery limits as Pip.
 
 ### Guitars
 
