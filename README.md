@@ -51,6 +51,18 @@ One repo with two folders, so the app and site share one plan, one issue list an
 - **Privacy policy:** required by the Play Store, since the app uses the microphone.
 - **Terms of use.**
 
+## UI and look (proposal, not decided)
+
+First mockups exist for the tuner screen, the app home screen and the website home page. They use this proposed look, which will change once preferences are in:
+
+- **Theme:** dark by default, easy to read on a dim stage.
+- **Colours:** near-black ground (#0E1013), teal (#2DD4BF) for in tune and main actions, orange (#F5A524) for out of tune.
+- **Type:** Space Grotesk for headings and the big note, Inter for text.
+- **App navigation:** a bottom bar with Home, Tuner, Chords and Player. Features not built yet show as Coming soon.
+- **Tuner screen:** tuning picker, large note and frequency, a needle gauge from -50 to +50 cents, a plain-words status (for example "6 cents flat, tighten"), and six string buttons with auto detect.
+
+Still to settle: vibe, colours, dark or light, apps whose look you like, and a logo.
+
 ## Phase 1: guitar tuner
 
 ### Recommendation: build our own pitch detection, on the device
@@ -93,4 +105,4 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 1. Scaffold the Flutter app in `app/`, set up for Android.
 2. Build the tuner: microphone stream, YIN pitch detection, needle screen.
 3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy.
-4. Settle the look and feel before styling the app and site.
+4. Settle the look and feel from the mockups before styling the app and site.
