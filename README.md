@@ -51,70 +51,68 @@ One repo with two folders, so the app and site share one plan, one issue list an
 - **Privacy policy:** required by the Play Store, since the app uses the microphone.
 - **Terms of use.**
 
-## UI and look (proposal, not decided)
+## UI and look
 
-Goal: a look that feels made by hand for guitar players, not a generic app template.
+Decided Dec 11, 2026: the app and website use the theme of [appmorphy.com](https://www.appmorphy.com/). Pedalboard and Liner Notes were dropped.
 
-### Direction A: Pedalboard
+### What we take from appmorphy.com
 
-The app feels like real stage gear.
+Read from its stylesheets on Dec 11, 2026.
 
-- **Screens as hardware:** features are guitar pedals on a pedalboard, with enamel colours, knobs, a footswitch and an LED that lights when a pedal is on. The bottom bar is a row of mini pedals.
-- **Stamped labels:** small caps in Space Mono, like the printing on a pedal or amp. Headings in Bricolage Grotesque, which has more character than the usual app fonts.
-- **Colours:** stage black #141210, cream #F4EDE1, Pip mustard #F2B544, in-tune mint #7FD1B9, off-tune tomato #EE6A4D, plus darker enamel reds, golds and plums for pedals that aren't live yet.
-- **Tuner screen:** a 3D guitar headstock with six real tuning pegs you tap to pick a string, an LED strip meter instead of a needle, a big note with the cents readout, and Pip reacting underneath.
-- **Website:** the same pedalboard language, a hero with a 3D guitar render and Pip, the roadmap shown as a taped setlist, and an "Ask Pip" support section.
+- **Font:** Inter Tight for everything (free, Google Fonts). Headings weight 400, letter spacing -0.05em, line height 0.98. Body 16px, weight 400. Code in the system monospace font.
+- **Colours:**
 
-### Direction B: Liner Notes
+| Role | Value |
+| --- | --- |
+| Background | #1c1d20 |
+| Surface (cards, panels, inputs) | #15161c |
+| Text | #f3f3f1 |
+| Muted text | #8b8e94 |
+| Border | rgba(243, 243, 241, 0.12) |
+| Accent (links, focus, highlights) | #c3caff |
+| Text on accent | #0a0a0a |
+| Blue (button dots, glow) | #3446f0 |
+| Violet (gradients) | #9b8cff, rgba(155, 140, 255, 0.52) |
+| Light section background | #f3f3f1, with #1c1d20 text |
 
-The app feels like a printed album sleeve or gig zine.
+- **Type sizes (desktop):** h1 112px, h3 102px, h2 46px, then 34, 20, 17, 16 (body), 15, 14, 13 and 11px. Below 761px wide, the big headings drop to 46px.
+- **Spacing steps:** 6, 8, 10, 12, 14, 18, 24, 32, 40px, and 180px between big sections.
+- **Layout:** content up to 1120px wide, centred, 40px side padding (20px on phones). Breakpoints at 1180px, 900px and 761px.
+- **Shapes:** pill buttons (fully round ends), 20px corners on cards and inputs (24px on some), 56px rounded top corners on the light section.
+- **Shadows:** `0 30px 80px #00000073`; `0 50px 140px -40px #3446f08c, 0 30px 60px -30px #000000b3`; `0 60px 160px -40px #3446f080, 0 40px 100px -30px #000c`.
+- **Patterns:** dark page with a blue glow behind the hero, an eyebrow pill above the headline, the headline's last word in a lavender gradient, a white pill button with a blue circle arrow, huge numbered feature rows that fade in, one light section for steps and FAQ, and a closing headline with a big blue circle button.
 
-- **Print look:** warm paper, two riso inks (blue #3255A4 and fluoro pink #FF48B0), halftone dots, a slight off-register pink shadow on headlines, yellow tape labels.
-- **Type:** Big Shoulders Display, a tall condensed headline font, with Instrument Sans for text.
-- **Tuner screen:** a huge printed note, a ruler-style scale with a pointer, and a guitar neck where you tap a string; the string you're tuning vibrates in pink.
-- **Home and website:** features are a numbered track list (Side A), the roadmap reads like liner notes.
-- **Mascot: Twang,** a tuning fork. Prongs droop when flat, stiffen when sharp, and ring out in pink when a string is true.
-- **3D guitars:** toon-shaded in Blender (ink outlines with Freestyle or an outline modifier, flat two-ink colours, halftone shading), so renders look printed and match the 2D screens.
+### What stays parchord's own
 
-Both directions are on the mockup canvas side by side. One gets picked, or parts of each get mixed.
+The name, logo, every word, every picture and all the code. Morphy's logo, copy, screenshots and artwork belong to its maker, and reusing them could get the site taken down or make people think parchord is Morphy.
 
-### Mascot for direction A: Pip
+### App screens
 
-A living guitar pick with tuning-peg ears. Cheerful, a little dramatic, always on your side.
+- **Tuner:** a huge note in Inter Tight, a thin tick meter with a glowing needle, six round string buttons (the picked one is the white pill), a "Listening" card, and a floating pill tab bar.
+- **Home:** the tools as big numbered rows (Tuner ready, the rest marked Soon) and a "Tune up" pill button.
 
-- **Moods:** calm (listening), worried (flat, sinks down), startled (sharp, stretches up), thrilled (in tune, jumps).
-- **Where Pip appears:** the tuner (live reactions), home (greeting and next step), waiting screens (strums a tiny guitar while songs split), empty screens (holds a sign), and wins (all six strings in tune).
+### Mark and 3D
 
-### What the mockups are, honestly
-
-The mockups draw Pip and the headstock as flat browser graphics to show layout, size and behaviour. They are stand-ins. The real 3D mascot and guitars have to be modelled in Blender by you or a 3D artist, from the spec below.
+- **Mark:** a guitar pick in glossy blue glass, the same finish as Morphy's 3D logo. The mockups draw it in 2D as a stand-in.
+- **Mascot:** dropped for now, since appmorphy.com has none.
 
 ## Blender asset spec
 
-### Pip (mascot for direction A)
+### Mark (glass pick)
 
-- **Shape:** a guitar pick body, rounded triangle pointing down, about 1.1 times taller than wide, with two chrome tuning-peg ears on short stalks.
-- **Material:** soft clay or vinyl-toy look, mustard #F2B544 with a warm darker edge, a soft highlight top left, blush on the cheeks. Eyes are simple white with dark pupils so they read at small sizes.
-- **Rig:** body squash and stretch, eyes (look direction, blink), brows, mouth shapes (smile, open grin, worried wobble, "o"), and small arms for waving and strumming.
-- **Animations:** idle loop, flat (sink and worry), sharp (stretch and startle), in tune (jump and cheer), wave hello, strum while waiting, hold a sign.
-- **Delivery:** one GLB per animation set, under about 15,000 triangles, textures at 1024 px or less. Also render a transparent PNG turnaround and each mood still for the website and store listing.
-
-### Twang (mascot for direction B)
-
-- **Shape:** a tuning fork, two prongs on a round head with the face, a short stem underneath.
-- **Material:** toon shading in riso blue with a pink offset shadow and halftone dots, ink outline.
-- **Rig and animations:** prongs bend in and out (flat, sharp), vibrate when ringing, eyes and mouth shapes as for Pip. Same delivery limits as Pip.
+- **Shape:** a guitar pick, rounded triangle pointing down, with a soft fold across one corner.
+- **Material:** blue glass, from #8E97FF at the top left to #3446F0 and #1F27A8 at the bottom, a lavender (#C3CAFF) rim light and one bright highlight top left.
+- **Delivery:** transparent PNGs at 1024px and 2048px for the app icon, website and store listing, plus a short turntable video for the website.
 
 ### Guitars
 
-- **Headstock (tuner screen):** a 3+3 headstock with six separate tuning pegs as their own objects so each can light up and turn. Rosewood or maple face, cream binding, the parchord logo inlaid. Under about 20,000 triangles.
-- **Hero guitar (website, store):** a full electric guitar in parchord colours, rendered as high-resolution stills and a short turntable video. This one can be high detail because it isn't drawn live in the app.
+- **Hero guitar (website, store):** a full electric guitar in the same blue glass, lit from behind with the hero's blue glow, rendered as high-resolution stills and a short turntable video.
+- **Headstock (optional, tuner screen):** a 3+3 headstock with six separate tuning pegs as their own objects, under about 20,000 triangles, if we later want live 3D in the tuner.
 
 ### How 3D ships in the Flutter app
 
-- **Real-time 3D:** `flutter_scene` (renders glTF/GLB with lighting and animation, built on Flutter GPU) for the headstock and Pip. Fallback if it is unstable on some phones: `model_viewer_plus`, which shows GLB files in a web view.
-- **Lighter option for Pip:** pre-render Pip's animations from Blender as image sequences, or rebuild them in Rive (`rive` package) from the renders. This is smoother on cheap Android phones and keeps the app small.
-- **Recommendation:** live 3D for the headstock, where turning pegs is the point, and pre-rendered or Rive animation for Pip.
+- **Stills and video:** the mark and hero guitar ship as images and video, which keeps the app small and smooth on cheap phones.
+- **Real-time 3D, if added later:** `flutter_scene` (glTF/GLB on Flutter GPU), with `model_viewer_plus` as the fallback.
 
 ## Phase 1: guitar tuner
 
@@ -151,11 +149,11 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Open questions
 
-1. Any look and feel, logo or colours in mind?
+1. Keep the app mascot-free, or design a new mascot to fit this look?
 
 ## Next steps
 
 1. Scaffold the Flutter app in `app/`, set up for Android.
 2. Build the tuner: microphone stream, YIN pitch detection, needle screen.
-3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy.
+3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
 4. Settle the look and feel from the mockups before styling the app and site.
