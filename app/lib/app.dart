@@ -1,0 +1,228 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'audio/mic.dart';
+import 'screens/home_screen.dart';
+import 'screens/tuner_screen.dart';
+import 'theme/parchord_theme.dart';
+import 'tuner/tuner_controller.dart';
+import 'widgets/chrome.dart';
+
+const appVersion = '1.0.0';
+
+class ParchordApp extends StatelessWidget {
+  const ParchordApp({super.key, this.source, this.now});
+
+  /// The microphone; tests pass a fake.
+  final SampleSource? source;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'parchord',
+      debugShowCheckedModeBanner: false,
+      theme: parchordTheme(),
+      home: Shell(source: source ?? PlatformMic(), now: now),
+    );
+  }
+}
+
+/// The four tabs and the floating pill bar.
+class Shell extends StatefulWidget {
+  const Shell({super.key, required this.source, this.now});
+
+  final SampleSource source;
+  final DateTime? now;
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  static const _tabs = ['Home', 'Tune', 'Chords', 'Player'];
+  static const _tune = 1;
+
+  late final TunerController _tuner = TunerController(source: widget.source);
+  int _tab = 0;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _tuner.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _syncMic();
+  }
+
+  /// The microphone runs only while the tuner is on screen.
+  void _syncMic() {
+    if (_tab == _tune && _foreground) {
+      _tuner.start();
+    } else {
+      _tuner.stop();
+    }
+  }
+
+  void _select(int i) {
+    if (i == _tab) return;
+    setState(() => _tab = i);
+    _syncMic();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final body = switch (_tab) {
+      0 => HomeScreen(onTuneUp: () => _select(_tune), now: widget.now),
+      1 => TunerScreen(controller: _tuner),
+      2 => const _SoonScreen(
+        title: 'Chords',
+        line: 'Every chord of a song, with finger shapes. Coming in a later version.',
+      ),
+      _ => const _SoonScreen(
+        title: 'Player',
+        line: 'Your songs with lyrics and chords. Coming in a later version.',
+      ),
+    };
+
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // Blue glow: under the meter on the tuner, behind the hero on home.
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOutCubic,
+              left: -80,
+              right: -80,
+              top: _tab == _tune ? null : -160,
+              bottom: _tab == _tune ? -120 : null,
+              height: _tab == _tune ? 520 : 420,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                child: BlueGlow(
+                  key: ValueKey(_tab == _tune),
+                  fromBottom: _tab == _tune,
+                  strength: _tab == _tune ? 0.42 : 0.30,
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  AppHeader(onSettings: () => _showSettings(context), onLogo: () => _select(0)),
+                  Expanded(child: body),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: PillNav(labels: _tabs, selected: _tab, onSelected: _select),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSettings(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => ListenableBuilder(
+        listenable: _tuner,
+        builder: (context, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Settings', style: PcFonts.display(34)),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(child: Text('Reference pitch', style: PcFonts.style(size: 17))),
+                    Text(
+                      'A4 = ${_tuner.a4.round()} Hz',
+                      style: PcFonts.style(size: 17, color: Pc.accent),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Most music uses 440 Hz. Change it to match a piano or a recording.',
+                  style: PcFonts.style(size: 14, color: Pc.muted),
+                ),
+                Slider(
+                  value: _tuner.a4,
+                  min: 430,
+                  max: 450,
+                  divisions: 20,
+                  label: '${_tuner.a4.round()} Hz',
+                  semanticFormatterCallback: (v) => 'A4 ${v.round()} hertz',
+                  onChanged: _tuner.setA4,
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _tuner.a4 == 440 ? null : () => _tuner.setA4(440),
+                    child: Text(
+                      'Reset to 440 Hz',
+                      style: PcFonts.style(
+                        size: 15,
+                        color: _tuner.a4 == 440 ? Pc.muted : Pc.accent,
+                      ),
+                    ),
+                  ),
+                ),
+                const Divider(color: Pc.border, height: 32),
+                Text(
+                  'parchord $appVersion. The tuner works offline, and sound from the microphone stays on your phone.',
+                  style: PcFonts.style(size: 14, color: Pc.muted, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SoonScreen extends StatelessWidget {
+  const _SoonScreen({required this.title, required this.line});
+
+  final String title;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PcTag('Soon'),
+          const SizedBox(height: 18),
+          Semantics(header: true, child: Text(title, style: PcFonts.display(46))),
+          const SizedBox(height: 12),
+          Text(line, style: PcFonts.style(size: 17, color: Pc.muted, height: 1.4)),
+        ],
+      ),
+    );
+  }
+}

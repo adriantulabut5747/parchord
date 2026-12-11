@@ -1,0 +1,191 @@
+package com.parchord.parchord
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Hosts the Flutter app and gives it the microphone.
+ *
+ * Two channels, both used by lib/audio/mic.dart:
+ * - parchord/mic (methods): permission, requestPermission, openSettings
+ * - parchord/mic/samples (events): FloatArray chunks of mono samples, -1 to 1
+ */
+class MainActivity : FlutterActivity() {
+    private val mic = MicStreamer()
+    private var pendingPermission: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        EventChannel(messenger, "parchord/mic/samples").setStreamHandler(mic)
+        MethodChannel(messenger, "parchord/mic").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "permission" -> result.success(permissionState())
+                "requestPermission" -> requestMic(result)
+                "openSettings" -> {
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(intent)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun hasMic(): Boolean =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun askedBefore(): Boolean =
+        getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ASKED, false)
+
+    /** "granted", "notGranted", or "blocked" when Android won't show the dialog again. */
+    private fun permissionState(): String = when {
+        hasMic() -> "granted"
+        askedBefore() && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) -> "blocked"
+        else -> "notGranted"
+    }
+
+    private fun requestMic(result: MethodChannel.Result) {
+        if (hasMic()) {
+            result.success("granted")
+            return
+        }
+        if (pendingPermission != null) {
+            result.error("busy", "A permission request is already showing", null)
+            return
+        }
+        pendingPermission = result
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_MIC) return
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+        pendingPermission?.success(permissionState())
+        pendingPermission = null
+    }
+
+    override fun onDestroy() {
+        mic.stop()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val REQUEST_MIC = 4410
+        const val PREFS = "parchord_mic"
+        const val KEY_ASKED = "asked"
+    }
+}
+
+/** Reads the microphone on a background thread and sends chunks to Dart. */
+private class MicStreamer : EventChannel.StreamHandler {
+    private val main = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var running = false
+    private var worker: Thread? = null
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+        stop()
+        val sampleRate = ((arguments as? Map<*, *>)?.get("sampleRate") as? Int) ?: 44100
+        start(sampleRate, events)
+    }
+
+    override fun onCancel(arguments: Any?) = stop()
+
+    fun stop() {
+        running = false
+        worker?.join(500)
+        worker = null
+    }
+
+    @SuppressLint("MissingPermission") // Dart checks the permission before listening.
+    private fun start(sampleRate: Int, events: EventChannel.EventSink) {
+        val minBuffer = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        if (minBuffer <= 0) {
+            events.error("unsupported", "This phone can't record at $sampleRate Hz", null)
+            return
+        }
+
+        val record = try {
+            AudioRecord(
+                // Voice recognition skips most of the phone's noise suppression and
+                // automatic gain, which would otherwise bend the guitar's tone.
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(minBuffer, CHUNK * 2 * 4),
+            )
+        } catch (e: SecurityException) {
+            events.error("permission", "Microphone permission is missing", null)
+            return
+        } catch (e: IllegalArgumentException) {
+            events.error("unsupported", e.message, null)
+            return
+        }
+
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            events.error("unavailable", "The microphone is busy or unavailable", null)
+            return
+        }
+
+        running = true
+        val thread = Thread({
+            val shorts = ShortArray(CHUNK)
+            try {
+                record.startRecording()
+                while (running) {
+                    val read = record.read(shorts, 0, CHUNK)
+                    if (read > 0) {
+                        val floats = FloatArray(read) { shorts[it] / 32768f }
+                        main.post { if (running) events.success(floats) }
+                    } else if (read < 0) {
+                        main.post { events.error("read", "Microphone read failed ($read)", null) }
+                        break
+                    }
+                }
+            } catch (e: IllegalStateException) {
+                main.post { events.error("unavailable", e.message, null) }
+            } finally {
+                try {
+                    record.stop()
+                } catch (_: IllegalStateException) {
+                }
+                record.release()
+            }
+        }, "parchord-mic")
+        worker = thread
+        thread.start()
+    }
+
+    companion object {
+        const val CHUNK = 1024
+    }
+}
