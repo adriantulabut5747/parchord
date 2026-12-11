@@ -15,7 +15,7 @@ Status: planning. No app code yet.
 
 ## Proposed stack (proposal, not decided)
 
-- **App:** Flutter (Dart), one codebase for Android and iOS, with web or desktop later if wanted.
+- **App:** Flutter (Dart). **Android first** (decided Dec 11, 2026); iOS later from the same codebase, with web or desktop if wanted.
 - **Audio input:** `flutter_audio_capture` or `record` to stream raw microphone samples.
 - **Backend (from phase 2):** a small Python service for heavy audio work, since stem splitting is too heavy for most phones.
 - **Website:** optional landing page for the app, to decide later.
@@ -34,7 +34,7 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 - Standard tuning (E A D G B E), with the string picked automatically.
 - Needle or meter showing cents sharp or flat, with an "in tune" signal.
-- Microphone permission handling on Android and iOS.
+- Microphone permission handling on Android (iOS when it follows).
 - Later in v1 if easy: alternate tunings (Drop D, half-step down, open G), a reference A4 setting (440 Hz by default), and chromatic mode.
 
 ## Phase 2: stem splitter
@@ -55,13 +55,12 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Open questions
 
-1. Which platforms first: Android, iOS, or both?
-2. Do you still want a website for parchord alongside the app?
-3. Free, paid, or free with a paid tier for the heavy features?
-4. Any look and feel, logo or colours in mind?
+1. Do you still want a website for parchord alongside the app?
+2. Free, paid, or free with a paid tier for the heavy features?
+3. Any look and feel, logo or colours in mind?
 
 ## Next steps
 
 1. Answer the open questions.
-2. Scaffold the Flutter app in this repo.
+2. Scaffold the Flutter app in this repo, set up for Android.
 3. Build the tuner: microphone stream, YIN pitch detection, needle screen.
