@@ -50,6 +50,33 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Small files the app keeps on the phone, like the practice log.
+        MethodChannel(messenger, "parchord/store").setMethodCallHandler { call, result ->
+            val name = call.argument<String>("name") ?: ""
+            if (!Regex("^[a-z0-9_-]{1,40}\\.json$").matches(name)) {
+                result.error("bad_name", "Store names are short .json names.", null)
+                return@setMethodCallHandler
+            }
+            val file = java.io.File(filesDir, name)
+            try {
+                when (call.method) {
+                    "read" -> result.success(if (file.exists()) file.readText() else null)
+                    "write" -> {
+                        // Write beside it, then swap, so a crash never leaves half a file.
+                        val tmp = java.io.File(filesDir, "$name.tmp")
+                        tmp.writeText(call.argument<String>("text") ?: "")
+                        if (!tmp.renameTo(file)) {
+                            file.delete()
+                            tmp.renameTo(file)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("store", e.message, null)
+            }
+        }
         MethodChannel(messenger, "parchord/speaker").setMethodCallHandler { call, result ->
             val samples = call.argument<FloatArray>("samples")
             val rate = call.argument<Int>("sampleRate") ?: 44100

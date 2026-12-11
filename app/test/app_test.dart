@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:parchord/app.dart';
 import 'package:parchord/audio/mic.dart';
 import 'package:parchord/audio/speaker.dart';
+import 'package:parchord/practice/practice_log.dart';
+import 'package:parchord/storage/store.dart';
 import 'package:parchord/theme/parchord_theme.dart';
 
 import 'fake_mic.dart';
@@ -30,7 +32,7 @@ void main() {
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(5));
+    expect(find.text('Ready'), findsNWidgets(6));
     expect(find.text('Soon'), findsNWidgets(2));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
@@ -286,6 +288,49 @@ void main() {
     await tester.tap(stop);
     await tester.pump();
     expect(speaker.looping, isNull);
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('practice: start and stop a session, change the goal, keep it on the phone', (
+    tester,
+  ) async {
+    final store = MemoryStore();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(
+        source: FakeMic(),
+        speaker: SilentSpeaker(),
+        store: store,
+        now: DateTime(2026, 12, 11, 20),
+      ),
+    );
+    await tester.pump();
+    final row = find.bySemanticsLabel(RegExp(r'^Practice\.'));
+    // Bring it to the middle, clear of the tab bar floating at the bottom.
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Start a session and Hum will keep count.'), findsOneWidget);
+    expect(find.text('of 15 minutes today'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Start practising'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.bySemanticsLabel('Stop practising'), findsOneWidget);
+    expect(store.files[PracticeLog.fileName], contains('startedAt'));
+    await tester.tap(find.bySemanticsLabel('Stop practising'));
+    await tester.pump(const Duration(seconds: 3));
+    expect(store.files[PracticeLog.fileName], isNot(contains('startedAt')));
+
+    final longer = find.byTooltip('Longer goal');
+    await tester.ensureVisible(longer);
+    await tester.tap(longer);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Goal 20 minutes'), findsOneWidget);
+    expect(store.files[PracticeLog.fileName], contains('"goal":20'));
     await tester.pump(const Duration(milliseconds: 600));
   });
 }

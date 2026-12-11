@@ -9,9 +9,12 @@ import 'metronome/metronome.dart';
 import 'screens/chords_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/metronome_screen.dart';
+import 'practice/practice_log.dart';
+import 'screens/practice_screen.dart';
 import 'screens/progressions_screen.dart';
 import 'screens/scales_screen.dart';
 import 'screens/tuner_screen.dart';
+import 'storage/store.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
 import 'widgets/chrome.dart';
@@ -21,13 +24,16 @@ import 'widgets/scene.dart';
 const appVersion = '1.0.0';
 
 class ParchordApp extends StatelessWidget {
-  const ParchordApp({super.key, this.source, this.speaker, this.now});
+  const ParchordApp({super.key, this.source, this.speaker, this.store, this.now});
 
   /// The microphone; tests pass a fake.
   final SampleSource? source;
 
   /// The speaker; tests pass a silent one.
   final Speaker? speaker;
+
+  /// Where the practice log is kept; tests pass one in memory.
+  final Store? store;
   final DateTime? now;
 
   @override
@@ -36,17 +42,29 @@ class ParchordApp extends StatelessWidget {
       title: 'parchord',
       debugShowCheckedModeBanner: false,
       theme: parchordTheme(),
-      home: Shell(source: source ?? createMic(), speaker: speaker ?? createSpeaker(), now: now),
+      home: Shell(
+        source: source ?? createMic(),
+        speaker: speaker ?? createSpeaker(),
+        store: store ?? createStore(),
+        now: now,
+      ),
     );
   }
 }
 
 /// The four tabs and the floating pill bar.
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.source, required this.speaker, this.now});
+  const Shell({
+    super.key,
+    required this.source,
+    required this.speaker,
+    required this.store,
+    this.now,
+  });
 
   final SampleSource source;
   final Speaker speaker;
+  final Store store;
   final DateTime? now;
 
   @override
@@ -60,6 +78,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   late final TunerController _tuner = TunerController(source: widget.source);
   final _chords = ChordLibrary();
   late final Metronome _metronome = Metronome(speaker: widget.speaker);
+  late final PracticeLog _practice = PracticeLog(
+    store: widget.store,
+    clock: widget.now == null ? null : () => widget.now!,
+  );
   int _tab = 0;
   bool _foreground = true;
 
@@ -67,6 +89,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _practice.load();
   }
 
   @override
@@ -75,6 +98,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _tuner.dispose();
     _chords.dispose();
     _metronome.dispose();
+    _practice.dispose();
     super.dispose();
   }
 
@@ -117,6 +141,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ProgressionsScreen(speaker: widget.speaker, metronome: _metronome),
           ),
         ),
+        onPractice: () =>
+            Navigator.of(context).push(ToolPage.route('Practice', PracticeScreen(log: _practice))),
         now: widget.now,
       ),
       1 => TunerScreen(controller: _tuner),
