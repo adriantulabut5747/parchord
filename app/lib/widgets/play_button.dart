@@ -11,7 +11,11 @@ class GlassPlayButton extends StatelessWidget {
     this.size = 88,
     this.playLabel = 'Start',
     this.stopLabel = 'Stop',
+    this.record = false,
   });
+
+  /// Red glass with a dot, for recording.
+  final bool record;
 
   final bool playing;
   final VoidCallback onTap;
@@ -30,22 +34,24 @@ class GlassPlayButton extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
-              center: Alignment(-0.35, -0.45),
+              center: const Alignment(-0.35, -0.45),
               radius: 1.05,
-              colors: [Color(0xFF9AA2FF), Pc.blue, Color(0xFF1F27A8)],
-              stops: [0, 0.55, 1],
+              colors: record
+                  ? const [Color(0xFFFF9C8F), Color(0xFFE5483A), Color(0xFF8E1F1A)]
+                  : const [Color(0xFF9AA2FF), Pc.blue, Color(0xFF1F27A8)],
+              stops: const [0, 0.55, 1],
             ),
             boxShadow: [
               BoxShadow(
-                color: Color(0x993446F0),
+                color: record ? const Color(0x99E5483A) : const Color(0x993446F0),
                 blurRadius: 36,
                 offset: Offset(0, 14),
                 spreadRadius: -6,
               ),
-              BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8)),
+              const BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8)),
             ],
           ),
           child: Stack(
@@ -74,7 +80,7 @@ class GlassPlayButton extends StatelessWidget {
                 child: CustomPaint(
                   key: ValueKey(playing),
                   size: Size.square(size * 0.32),
-                  painter: _PlayGlyph(playing),
+                  painter: _PlayGlyph(playing, record: record),
                 ),
               ),
             ],
@@ -86,8 +92,9 @@ class GlassPlayButton extends StatelessWidget {
 }
 
 class _PlayGlyph extends CustomPainter {
-  _PlayGlyph(this.playing);
+  _PlayGlyph(this.playing, {this.record = false});
   final bool playing;
+  final bool record;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -104,6 +111,8 @@ class _PlayGlyph extends CustomPainter {
         ),
         p,
       );
+    } else if (record) {
+      canvas.drawCircle(size.center(Offset.zero), size.width * 0.34, p);
     } else {
       final path = Path()
         ..moveTo(size.width * 0.3, size.height * 0.16)
@@ -120,5 +129,5 @@ class _PlayGlyph extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlayGlyph old) => old.playing != playing;
+  bool shouldRepaint(_PlayGlyph old) => old.playing != playing || old.record != record;
 }

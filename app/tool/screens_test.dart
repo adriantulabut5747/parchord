@@ -4,12 +4,15 @@
 // Pictures land in ../../shots (outside the repo).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parchord/app.dart';
 import 'package:parchord/practice/practice_log.dart';
+import 'package:parchord/recorder/wav.dart';
 import 'package:parchord/storage/store.dart';
 import 'package:parchord/audio/speaker.dart';
 
@@ -71,13 +74,64 @@ MemoryStore _practiceStore({required bool running}) {
     if (s > 0) days[PracticeLog.keyOf(d)] = s;
   }
   days[PracticeLog.keyOf(today)] = 11 * 60;
-  return MemoryStore({
+  List<double> wave(int seed, double fill) {
+    final r = math.Random(seed);
+    return [
+      for (var i = 0; i < 48; i++)
+        (i / 48 < fill)
+            ? ((0.25 + 0.6 * math.exp(-(i % 8) / 3)) * (0.7 + 0.3 * r.nextDouble()) * 100).round() /
+                  100
+            : 0.02,
+    ];
+  }
+
+  Map<String, Object> take(int n, DateTime at, double secs, int seed) => {
+    'id': 'take-${at.microsecondsSinceEpoch}',
+    'name': 'Take $n',
+    'created': at.toIso8601String(),
+    'length': (secs * 44100).round(),
+    'rate': 44100,
+    'peaks': wave(seed, 0.94),
+  };
+  final store = MemoryStore({
+    'takes.json': jsonEncode([
+      take(3, DateTime(2026, 12, 11, 20, 41), 74.2, 3),
+      take(2, DateTime(2026, 12, 10, 22, 8), 31.6, 2),
+      take(1, DateTime(2026, 12, 9, 19, 15), 12.9, 1),
+    ]),
     PracticeLog.fileName: jsonEncode({
       'goal': 20,
       'days': days,
       if (running) 'startedAt': DateTime(2026, 12, 11, 20, 52, 26).toIso8601String(),
     }),
   });
+  final first = take(2, DateTime(2026, 12, 10, 22, 8), 31.6, 2);
+  final audio = Float32List(4410 * 40);
+  for (var i = 0; i < 40; i++) {
+    audio.setAll(i * 4410, _strum(i));
+  }
+  store.blobs['${first['id']}.wav'] = encodeWav(audio, 44100);
+  return store;
+}
+
+/// A strummed chord every half second, in 100 ms chunks.
+Float32List _strum(int i) {
+  final out = Float32List(4410);
+  final r = math.Random(i);
+  for (var k = 0; k < out.length; k++) {
+    final t = (i * 4410 + k) / 44100;
+    final since = t % 0.5;
+    final env = math.exp(-since * 7) * (0.45 + 0.2 * math.sin(i * 1.7));
+    out[k] = env * (math.sin(2 * math.pi * 196 * t) * 0.6 + (r.nextDouble() * 2 - 1) * 0.4);
+  }
+  return out;
+}
+
+Future<void> feed(WidgetTester t, FakeMic mic, int chunks) async {
+  for (var i = 0; i < chunks; i++) {
+    mic.controller.add(_strum(i));
+    await t.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> tap(WidgetTester t, Finder f, {int ms = 700}) async {
@@ -174,6 +228,36 @@ final scenes = <String, Scene>{
   'practice-running': (t, mic) async {
     await tap(t, find.bySemanticsLabel(RegExp(r'^Practice\.')), ms: 2500);
   },
+  'recorder': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Recorder\.')), ms: 900);
+  },
+  'recorder-recording': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Recorder\.')), ms: 900);
+    await tap(t, find.bySemanticsLabel('Start recording'), ms: 100);
+    await feed(t, mic, 72);
+  },
+  'recorder-playing': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Recorder\.')), ms: 900);
+    await tap(t, find.byTooltip('Loop Take 2'), ms: 100);
+  },
+  'looper': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Looper\.')), ms: 900);
+  },
+  'looper-recording': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Looper\.')), ms: 900);
+    await tap(t, find.bySemanticsLabel('Start recording'), ms: 100);
+    await feed(t, mic, 27);
+  },
+  'looper-dub': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Looper\.')), ms: 900);
+    await tap(t, find.bySemanticsLabel('Start recording'), ms: 100);
+    await feed(t, mic, 40);
+    await tap(t, find.bySemanticsLabel('Close the loop'), ms: 300);
+    await tap(t, find.bySemanticsLabel('Record a layer'), ms: 100);
+    await feed(t, mic, 42);
+    await tap(t, find.bySemanticsLabel('Record a layer'), ms: 100);
+    await feed(t, mic, 22);
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));
@@ -210,6 +294,8 @@ void main() {
             'scales',
             'progressions',
             'practice',
+            'recorder',
+            'looper',
           }.contains(e.key)) {
         continue;
       }

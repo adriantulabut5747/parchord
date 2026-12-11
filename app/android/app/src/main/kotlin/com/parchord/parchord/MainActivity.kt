@@ -53,14 +53,28 @@ class MainActivity : FlutterActivity() {
         // Small files the app keeps on the phone, like the practice log.
         MethodChannel(messenger, "parchord/store").setMethodCallHandler { call, result ->
             val name = call.argument<String>("name") ?: ""
-            if (!Regex("^[a-z0-9_-]{1,40}\\.json$").matches(name)) {
-                result.error("bad_name", "Store names are short .json names.", null)
+            if (!Regex("^[a-z0-9_-]{1,40}\\.(json|wav)$").matches(name)) {
+                result.error("bad_name", "Store names are short .json or .wav names.", null)
                 return@setMethodCallHandler
             }
             val file = java.io.File(filesDir, name)
             try {
                 when (call.method) {
                     "read" -> result.success(if (file.exists()) file.readText() else null)
+                    "readBytes" -> result.success(if (file.exists()) file.readBytes() else null)
+                    "writeBytes" -> {
+                        val tmp = java.io.File(filesDir, "$name.tmp")
+                        tmp.writeBytes(call.argument<ByteArray>("bytes") ?: ByteArray(0))
+                        if (!tmp.renameTo(file)) {
+                            file.delete()
+                            tmp.renameTo(file)
+                        }
+                        result.success(null)
+                    }
+                    "delete" -> {
+                        file.delete()
+                        result.success(null)
+                    }
                     "write" -> {
                         // Write beside it, then swap, so a crash never leaves half a file.
                         val tmp = java.io.File(filesDir, "$name.tmp")
@@ -85,6 +99,11 @@ class MainActivity : FlutterActivity() {
                     "play" -> speaker.play(samples!!, rate)
                     "loop" -> speaker.loop(samples!!, rate)
                     "stopLoop" -> speaker.stopLoop()
+                    "replaceLoop" -> speaker.replaceLoop(samples!!, rate)
+                    "loopPosition" -> {
+                        result.success(speaker.loopPosition())
+                        return@setMethodCallHandler
+                    }
                     else -> {
                         result.notImplemented()
                         return@setMethodCallHandler
@@ -254,6 +273,7 @@ private class Speaker {
     private val main = Handler(Looper.getMainLooper())
     private val playing = ArrayDeque<AudioTrack>()
     private var looping: AudioTrack? = null
+    private var loopFrames = 0
 
     private fun track(samples: FloatArray, rate: Int): AudioTrack {
         val track = AudioTrack.Builder()
@@ -297,6 +317,30 @@ private class Speaker {
         t.setLoopPoints(0, samples.size, -1)
         t.play()
         looping = t
+        loopFrames = samples.size
+    }
+
+    /// Swaps in a new loop of the same length without losing its place, so
+    /// a looper can add a layer while it plays. Any other length starts over.
+    fun replaceLoop(samples: FloatArray, rate: Int) {
+        val old = looping
+        if (old == null || samples.isEmpty() || loopFrames != samples.size) {
+            loop(samples, rate)
+            return
+        }
+        val t = track(samples, rate)
+        t.setLoopPoints(0, samples.size, -1)
+        val at = old.playbackHeadPosition % samples.size
+        t.setPlaybackHeadPosition(at)
+        t.play()
+        looping = t
+        stopAndRelease(old)
+    }
+
+    /// Where the loop is, in frames from its start, or -1 when none plays.
+    fun loopPosition(): Int {
+        val t = looping ?: return -1
+        return if (loopFrames <= 0) -1 else t.playbackHeadPosition % loopFrames
     }
 
     fun stopLoop() {
