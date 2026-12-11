@@ -18,11 +18,38 @@ Status: planning. No app code yet.
 - **App:** Flutter (Dart). **Android first** (decided Dec 11, 2026); iOS later from the same codebase, with web or desktop if wanted.
 - **Audio input:** `flutter_audio_capture` or `record` to stream raw microphone samples.
 - **Backend (from phase 2):** a small Python service for heavy audio work, since stem splitting is too heavy for most phones.
-- **Website:** optional landing page for the app, to decide later.
+- **Website:** a full website (decided Dec 11, 2026), built with Astro and Tailwind CSS. See below.
 
 ## Pricing
 
 **Free** (decided Dec 11, 2026). The tuner runs on the phone and costs nothing to run. The later features do have running costs: stem splitting and chord detection need a GPU server, and lyrics need a paid licence. To keep the app free, the plan for those phases is to keep the costs small (limits per user, running models on the phone where possible, showing only the user's own lyrics or none), and to revisit pricing before phase 2 if costs grow.
+
+## Website
+
+A full website (decided Dec 11, 2026), kept in this same repo.
+
+### Where it lives
+
+One repo with two folders, so the app and site share one plan, one issue list and one history:
+
+- `app/`: the Flutter app.
+- `website/`: the website.
+
+### Stack (proposal)
+
+- Astro with Tailwind CSS, content in Markdown so pages are quick to edit.
+- Hosted on a free tier of Netlify, Vercel or Cloudflare Pages, deployed automatically from `main`. GitHub Pages needs a paid GitHub plan for a private repo, so it's left out.
+
+### Pages (proposal)
+
+- **Home:** what parchord is, a screenshot, and a Get it on Google Play button.
+- **Features:** the tuner now, with the stem splitter, chord lists and player marked as coming soon.
+- **Roadmap:** the four phases and where each stands.
+- **News:** release notes and updates.
+- **Download:** the Play Store link, with iOS added when it ships.
+- **Support:** an FAQ (tuning help, microphone permission) and a contact form or email.
+- **Privacy policy:** required by the Play Store, since the app uses the microphone.
+- **Terms of use.**
 
 ## Phase 1: guitar tuner
 
@@ -59,11 +86,11 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Open questions
 
-1. Do you still want a website for parchord alongside the app?
-2. Any look and feel, logo or colours in mind?
+1. Any look and feel, logo or colours in mind?
 
 ## Next steps
 
-1. Answer the open questions.
-2. Scaffold the Flutter app in this repo, set up for Android.
-3. Build the tuner: microphone stream, YIN pitch detection, needle screen.
+1. Scaffold the Flutter app in `app/`, set up for Android.
+2. Build the tuner: microphone stream, YIN pitch detection, needle screen.
+3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy.
+4. Settle the look and feel before styling the app and site.
