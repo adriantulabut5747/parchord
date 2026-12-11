@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../audio/mic.dart';
@@ -474,6 +475,8 @@ class _HumCard extends StatelessWidget {
       title = 'Hum needs to hear you';
       line = c.permission == MicPermission.blocked
           ? 'Turn on the microphone for parchord in settings.'
+          : kIsWeb
+          ? 'Allow the microphone so parchord can hear your strings. If your browser blocked it, allow it from the address bar.'
           : 'Allow the microphone so parchord can hear your strings. Sound stays on your phone.';
       action = c.permission == MicPermission.blocked ? 'Open settings' : 'Allow microphone';
     } else if (c.error != null) {

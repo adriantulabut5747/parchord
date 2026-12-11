@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'audio/mic.dart';
+import 'audio/mic_factory.dart';
 import 'screens/home_screen.dart';
 import 'screens/tuner_screen.dart';
 import 'theme/parchord_theme.dart';
@@ -22,7 +23,7 @@ class ParchordApp extends StatelessWidget {
       title: 'parchord',
       debugShowCheckedModeBanner: false,
       theme: parchordTheme(),
-      home: Shell(source: source ?? PlatformMic(), now: now),
+      home: Shell(source: source ?? createMic(), now: now),
     );
   }
 }
