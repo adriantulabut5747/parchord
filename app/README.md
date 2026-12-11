@@ -1,6 +1,6 @@
 # parchord app
 
-The Flutter app, Android first. Version 1 is the guitar tuner.
+The Flutter app, Android first. Version 1 is the guitar tuner and the chord library.
 
 ## What's here
 
@@ -8,7 +8,10 @@ The Flutter app, Android first. Version 1 is the guitar tuner.
 - `lib/pitch/notes.dart`: notes, cents and the tunings (Standard, Drop D, Half step down, Open G).
 - `lib/tuner/tuner_controller.dart`: turns microphone samples into a steady reading: automatic or picked string, chromatic mode, A4 reference, a median filter and smoothing, and Hum's mood.
 - `lib/audio/mic.dart` and `android/app/src/main/kotlin/com/parchord/parchord/MainActivity.kt`: the microphone, read with Android's `AudioRecord` through a platform channel, plus the permission flow.
-- `lib/screens/`: Home and Tuner, built from the mockups. Chords and Player show "Soon".
+- `lib/chords/`: chord spelling from intervals (`chord_theory.dart`), every shape for every chord (`voicings.dart`) and the screen's state, including chord-name search (`chord_library.dart`).
+- `lib/widgets/chord_diagram.dart`: the neck drawing, with the slide between shapes and the strings shaking when strummed.
+- `lib/audio/synth.dart` and `lib/audio/speaker.dart`: a plucked-string synth for the strum, played through `AudioTrack` on Android (the `parchord/speaker` channel in `MainActivity.kt`) and Web Audio in the browser.
+- `lib/screens/`: Home, Tuner and Chords. Player shows "Soon".
 - `lib/widgets/hum.dart` and `lib/widgets/mark.dart`: Hum and the glass pick, drawn in code as 2D stand-ins until the Blender renders exist.
 - `lib/theme/parchord_theme.dart`: colours and type from the plan's UI and look section.
 
@@ -28,7 +31,11 @@ GitHub Actions builds the same APK on every push that touches `app/` (see `.gith
 
 ## Fonts
 
-Inter Tight comes from the `google_fonts` package, which downloads it the first time the app runs (the reason for the INTERNET permission). To ship it inside the app instead, add the `.ttf` files to `app/assets/google_fonts/` and list that folder under `flutter: assets:` in `pubspec.yaml`; the package then uses them and never goes online.
+Inter Tight ships inside the app (`assets/fonts/`, SIL Open Font License), so the app needs no internet permission. Inter Tight has no ♯ ♭ ♮ signs, so `NotoMusic-Accidentals.ttf` adds them: three signs from Noto Music (also OFL), resized to sit next to Inter Tight capitals by `tool/fonts/make_accidentals.py`.
+
+## Screenshots
+
+`flutter test tool/screens_test.dart --update-goldens` draws every screen at phone, small phone and tablet sizes into a `shots` folder next to the repo, with the real fonts. Set `SHOTS` to a pattern to draw only some, for example `SHOTS=chords`.
 
 ## Launcher icons
 

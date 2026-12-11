@@ -2,19 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parchord/app.dart';
 import 'package:parchord/audio/mic.dart';
+import 'package:parchord/audio/speaker.dart';
 import 'package:parchord/theme/parchord_theme.dart';
 
 import 'fake_mic.dart';
 import 'signals.dart';
 
 void main() {
-  setUpAll(() => PcFonts.useGoogleFonts = false);
+  setUpAll(() => PcFonts.useBundledFont = false);
 
   Future<void> pumpApp(WidgetTester tester, FakeMic mic) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ParchordApp(source: mic, now: DateTime(2026, 12, 11, 20)));
+    await tester.pumpWidget(
+      ParchordApp(source: mic, speaker: SilentSpeaker(), now: DateTime(2026, 12, 11, 20)),
+    );
     await tester.pump();
   }
 
@@ -24,8 +27,9 @@ void main() {
     expect(find.text('Good evening. Hum is warmed up.'), findsOneWidget);
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
-    expect(find.text('Ready'), findsOneWidget);
-    expect(find.text('Soon'), findsNWidgets(3));
+    expect(find.text('Chords'), findsWidgets);
+    expect(find.text('Ready'), findsNWidgets(2));
+    expect(find.text('Soon'), findsNWidgets(2));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
 
@@ -99,5 +103,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('A4 = 440 Hz'), findsOneWidget);
     expect(find.text('Reset to 440 Hz'), findsOneWidget);
+  });
+
+  testWidgets('chords: pick a chord, switch shapes, find one and strum it', (tester) async {
+    final mic = FakeMic();
+    final speaker = SilentSpeaker();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(source: mic, speaker: speaker, now: DateTime(2026, 12, 11, 20)),
+    );
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Chords').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('C major', findRichText: true), findsOneWidget);
+    expect(mic.listens, 0, reason: 'chords never use the microphone');
+
+    // Pick A minor.
+    await tester.ensureVisible(find.bySemanticsLabel('A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('A'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('minor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('minor'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A minor', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^A minor, Open')), findsOneWidget);
+
+    // The next shape moves up the neck.
+    await tester.tap(find.byTooltip('Next shape'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^A minor, Open')), findsNothing);
+
+    // Find a chord by name.
+    await tester.tap(find.byTooltip('Find a chord'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bbmaj7');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('B flat major seventh', findRichText: true), findsOneWidget);
+
+    // Tapping the neck strums it.
+    await tester.tap(find.bySemanticsLabel(RegExp('^B flat major seventh,')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(speaker.played, hasLength(1));
+    await tester.pumpAndSettle();
   });
 }

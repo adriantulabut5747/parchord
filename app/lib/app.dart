@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'audio/mic.dart';
+import 'chords/chord_library.dart';
 import 'audio/mic_factory.dart';
+import 'audio/speaker.dart';
+import 'audio/speaker_factory.dart';
+import 'screens/chords_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/tuner_screen.dart';
 import 'theme/parchord_theme.dart';
@@ -13,10 +17,13 @@ import 'widgets/scene.dart';
 const appVersion = '1.0.0';
 
 class ParchordApp extends StatelessWidget {
-  const ParchordApp({super.key, this.source, this.now});
+  const ParchordApp({super.key, this.source, this.speaker, this.now});
 
   /// The microphone; tests pass a fake.
   final SampleSource? source;
+
+  /// The speaker; tests pass a silent one.
+  final Speaker? speaker;
   final DateTime? now;
 
   @override
@@ -25,16 +32,17 @@ class ParchordApp extends StatelessWidget {
       title: 'parchord',
       debugShowCheckedModeBanner: false,
       theme: parchordTheme(),
-      home: Shell(source: source ?? createMic(), now: now),
+      home: Shell(source: source ?? createMic(), speaker: speaker ?? createSpeaker(), now: now),
     );
   }
 }
 
 /// The four tabs and the floating pill bar.
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.source, this.now});
+  const Shell({super.key, required this.source, required this.speaker, this.now});
 
   final SampleSource source;
+  final Speaker speaker;
   final DateTime? now;
 
   @override
@@ -46,6 +54,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   static const _tune = 1;
 
   late final TunerController _tuner = TunerController(source: widget.source);
+  final _chords = ChordLibrary();
   int _tab = 0;
   bool _foreground = true;
 
@@ -59,6 +68,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tuner.dispose();
+    _chords.dispose();
     super.dispose();
   }
 
@@ -86,12 +96,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final body = switch (_tab) {
-      0 => HomeScreen(onTuneUp: () => _select(_tune), now: widget.now),
+      0 => HomeScreen(onTuneUp: () => _select(_tune), onChords: () => _select(2), now: widget.now),
       1 => TunerScreen(controller: _tuner),
-      2 => const _SoonScreen(
-        title: 'Chords',
-        line: 'Every chord of a song, with finger shapes. Coming in a later version.',
-      ),
+      2 => ChordsScreen(library: _chords, speaker: widget.speaker),
       _ => const _SoonScreen(
         title: 'Player',
         line: 'Your songs with lyrics and chords. Coming in a later version.',
@@ -171,59 +178,74 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void _showSettings(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => ListenableBuilder(
-        listenable: _tuner,
+        listenable: Listenable.merge([_tuner, _chords]),
         builder: (context, _) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Settings', style: PcFonts.display(34)),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(child: Text('Reference pitch', style: PcFonts.style(size: 17))),
-                    Text(
-                      'A4 = ${_tuner.a4.round()} Hz',
-                      style: PcFonts.style(size: 17, color: Pc.accent),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Most music uses 440 Hz. Change it to match a piano or a recording.',
-                  style: PcFonts.style(size: 14, color: Pc.muted),
-                ),
-                Slider(
-                  value: _tuner.a4,
-                  min: 430,
-                  max: 450,
-                  divisions: 20,
-                  label: '${_tuner.a4.round()} Hz',
-                  semanticFormatterCallback: (v) => 'A4 ${v.round()} hertz',
-                  onChanged: _tuner.setA4,
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: _tuner.a4 == 440 ? null : () => _tuner.setA4(440),
-                    child: Text(
-                      'Reset to 440 Hz',
-                      style: PcFonts.style(
-                        size: 15,
-                        color: _tuner.a4 == 440 ? Pc.muted : Pc.accent,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Settings', style: PcFonts.display(34)),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Reference pitch', style: PcFonts.style(size: 17))),
+                      Text(
+                        'A4 = ${_tuner.a4.round()} Hz',
+                        style: PcFonts.style(size: 17, color: Pc.accent),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Most music uses 440 Hz. Change it to match a piano or a recording.',
+                    style: PcFonts.style(size: 14, color: Pc.muted),
+                  ),
+                  Slider(
+                    value: _tuner.a4,
+                    min: 430,
+                    max: 450,
+                    divisions: 20,
+                    label: '${_tuner.a4.round()} Hz',
+                    semanticFormatterCallback: (v) => 'A4 ${v.round()} hertz',
+                    onChanged: _tuner.setA4,
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _tuner.a4 == 440 ? null : () => _tuner.setA4(440),
+                      child: Text(
+                        'Reset to 440 Hz',
+                        style: PcFonts.style(
+                          size: 15,
+                          color: _tuner.a4 == 440 ? Pc.muted : Pc.accent,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const Divider(color: Pc.border, height: 32),
-                Text(
-                  'parchord $appVersion. The tuner works offline, and sound from the microphone stays on your phone.',
-                  style: PcFonts.style(size: 14, color: Pc.muted, height: 1.4),
-                ),
-              ],
+                  const Divider(color: Pc.border, height: 32),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Left-handed chord shapes', style: PcFonts.style(size: 17)),
+                    subtitle: Text(
+                      'Mirror the chord diagrams, low E on the right.',
+                      style: PcFonts.style(size: 14, color: Pc.muted),
+                    ),
+                    value: _chords.lefty,
+                    onChanged: _chords.setLefty,
+                  ),
+                  const Divider(color: Pc.border, height: 32),
+                  Text(
+                    'parchord $appVersion. Everything works offline, and sound from the microphone stays on your phone.',
+                    style: PcFonts.style(size: 14, color: Pc.muted, height: 1.4),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

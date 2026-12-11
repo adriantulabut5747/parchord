@@ -2,16 +2,24 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: v1 tuner in progress. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner and the chord library are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
 | Phase | Feature | What it does |
 | --- | --- | --- |
-| 1 (v1) | Guitar tuner | Listens through the microphone, shows the note and how sharp or flat it is |
+| 1 (v1) | Guitar tuner | Listens through the microphone, shows the note and how sharp or flat it is. Built. |
+| 1 (v1) | Chord library | Every chord in 17 types across 12 keys, with each shape up the neck, finger and note labels, and a strum you can hear. Runs on the phone. Built. |
+| 1 | Metronome | Tap tempo, accented beats and subdivisions, made on the phone |
+| 1 | Alternate tunings and capo | More tunings in the tuner, and a capo setting that moves chord shapes and names |
+| 1 | Scales and chord progressions | Scale shapes on the neck, and common progressions in any key to play along with |
+| 1 | Practice tracker | Practice time and streaks kept on the phone, with Hum cheering you on |
+| 1 | Recorder and looper | Record yourself and loop it, kept on the phone |
 | 2 | Stem splitter | Splits a song into drums, bass, vocals, guitar and other parts |
 | 3 | Chord lists | Shows the chords of a song, detected from audio or taken from a chord library |
 | 4 | Player with lyrics and chords | Plays a song with synced lyrics and chords on screen |
+
+Everything in phase 1 runs on the phone, needs no account and costs nothing to run.
 
 ## Proposed stack (proposal, not decided)
 
@@ -59,7 +67,7 @@ Decided Dec 11, 2026: the app and website use the theme of [appmorphy.com](https
 
 Read from its stylesheets on Dec 11, 2026.
 
-- **Font:** Inter Tight for everything (free, Google Fonts). Headings weight 400, letter spacing -0.05em, line height 0.98. Body 16px, weight 400. Code in the system monospace font.
+- **Font:** Inter Tight for everything (free, SIL Open Font License, shipped inside the app). Headings weight 400, letter spacing -0.05em, line height 0.98. Body 16px, weight 400. Code in the system monospace font.
 - **Colours:**
 
 | Role | Value |
@@ -89,7 +97,8 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 ### App screens
 
 - **Tuner:** a huge note in Inter Tight, a thin tick meter with a glowing needle, six round string buttons (the picked one is the white pill), a "Listening" card, and a floating pill tab bar.
-- **Home:** the tools as big numbered rows (Tuner ready, the rest marked Soon) and a "Tune up" pill button.
+- **Home:** the tools as big numbered rows (Tuner and Chords ready, the rest marked Soon) and a "Tune up" pill button.
+- **Chords:** a big chord name, a rosewood neck with pearl block inlays and glass finger dots that slide up the neck between shapes, root and type pickers, a Fingers or Notes switch, and a search for typing a chord name. Tap the neck to strum it.
 
 ### Mark and 3D
 
@@ -147,6 +156,14 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 - **Limit to know:** current models don't reliably separate lead guitar from rhythm guitar. Both usually land in one guitar stem. Splitting them is a research problem, so the plan treats it as a stretch goal.
 - Songs are uploaded, processed on a server with a GPU, and the stems sent back. This brings server costs, so with a free app it needs usage limits, or pricing revisited before launch.
 
+## Chord library (built)
+
+- All 12 roots and 17 chord types (major, minor, 7, maj7, m7, sus2, sus4, 7sus4, add9, 9, 6, m6, dim, dim7, m7♭5, aug, 5), 204 chords in all.
+- Open shapes written by hand, plus movable E, A and D shapes, so every chord has several shapes up the neck. Tests check every shape: only the chord's notes, the root in the bass, playable fingering.
+- Notes are spelled from intervals, so B♭m shows D♭ and F♯ shows A♯.
+- The strum is made on the phone with a plucked string model, and plays through Android's `AudioTrack` (Web Audio in the browser preview). No samples or recordings are used.
+- Chord shapes are facts about the guitar, so there's no copyright question. No song chord sheets are included.
+
 ## Phase 3: chord lists
 
 - Detect chords from audio with an open-source chord recognition model, run on the backend next to the stem splitter.
@@ -165,5 +182,7 @@ None right now. The look, the theme and the mascot are settled.
 
 1. ~~Scaffold the Flutter app in `app/`, set up for Android.~~ Done.
 2. ~~Build the tuner: microphone stream, YIN pitch detection, needle screen.~~ First version done; needs testing on real phones.
-3. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
-4. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
+3. ~~Build the chord library.~~ Done; needs testing on real phones.
+4. Build the rest of phase 1 in the roadmap's order, starting with the metronome.
+5. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
+6. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.

@@ -30,7 +30,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  google_fonts: ^9.0.0
   material_ui: ^1.1.0
   web: ^1.1.2
 
@@ -57,6 +56,19 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Inter Tight and the sharp and flat signs from Noto Music (both SIL Open
+  # Font License, see assets/fonts/*-OFL.txt), bundled so the app works
+  # offline.
+  fonts:
+    - family: InterTight
+      fonts:
+        - asset: assets/fonts/InterTight-Regular.ttf
+        - asset: assets/fonts/InterTight-Medium.ttf
+          weight: 500
+    - family: Accidentals
+      fonts:
+        - asset: assets/fonts/NotoMusic-Accidentals.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
