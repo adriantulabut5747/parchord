@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: the tuner, the chord library, the metronome, and tunings and capo are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner, the chord library, the metronome, tunings and capo, and scales and progressions are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -12,7 +12,7 @@ Status: the tuner, the chord library, the metronome, and tunings and capo are bu
 | 1 (v1) | Chord library | Every chord in 17 types across 12 keys, with each shape up the neck, finger and note labels, and a strum you can hear. Runs on the phone. Built. |
 | 1 (v1) | Metronome | A wooden metronome whose weight slides with the tempo, tap tempo, accented or silent beats, and eighths, triplets or sixteenths, all made on the phone. Built. |
 | 1 (v1) | Alternate tunings and capo | Ten tunings in the tuner (standard, lowered, dropped, open and DADGAD), and a capo in the chord library that keeps the chord you hear and shows the shape your hand plays above the capo. Built. |
-| 1 | Scales and chord progressions | Scale shapes on the neck, and common progressions in any key to play along with |
+| 1 (v1) | Scales and chord progressions | Nine scales in every key on a full neck, with the box you practise in lit and played up and down; eleven common progressions in any key, strummed round and round in time with the chord shapes changing as they play. Opened from Home. Built. |
 | 1 | Practice tracker | Practice time and streaks kept on the phone, with Hum cheering you on |
 | 1 | Recorder and looper | Record yourself and loop it, kept on the phone |
 | 2 | Stem splitter | Splits a song into drums, bass, vocals, guitar and other parts |
@@ -187,6 +187,7 @@ None right now. The look, the theme and the mascot are settled.
 3. ~~Build the chord library.~~ Done; needs testing on real phones.
 4. ~~Build the metronome.~~ Done; needs testing on real phones.
 5. ~~Add alternate tunings and a capo.~~ Done.
-6. Build the rest of phase 1 in the roadmap's order, starting with scales and chord progressions.
-7. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
-8. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.
+6. ~~Build scales and chord progressions.~~ Done.
+7. Build the rest of phase 1 in the roadmap's order: the practice tracker, then the recorder and looper.
+8. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
+9. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.

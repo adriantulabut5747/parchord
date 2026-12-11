@@ -577,7 +577,7 @@ class ChordDiagramPainter extends CustomPainter {
     final rect = Rect.fromLTRB(math.min(x1, x2) - r, y - r, math.max(x1, x2) + r, y + r);
     final rr = RRect.fromRectAndRadius(rect, Radius.circular(r));
     canvas.saveLayer(rect.inflate(20), Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
-    _glass(canvas, rr, r, root: false);
+    paintGlassDot(canvas, rr, r, root: false);
     canvas.restore();
     // The finger number sits in the middle of the bar, where it can't be
     // clipped by the rounded end.
@@ -624,7 +624,7 @@ class ChordDiagramPainter extends CustomPainter {
     final root = i?.degree == 1;
     final rr = RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: r), Radius.circular(r));
     canvas.saveLayer(rr.outerRect.inflate(20), Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
-    _glass(canvas, rr, r, root: root);
+    paintGlassDot(canvas, rr, r, root: root);
     final text = label == DotLabel.fingers ? '${v.fingers[s]}' : ch.nameOf(v.pitchClasses[s]!);
     _text(
       canvas,
@@ -638,56 +638,6 @@ class ChordDiagramPainter extends CustomPainter {
       ),
     );
     canvas.restore();
-  }
-
-  /// A drop of blue glass, or bone white for the root.
-  void _glass(Canvas canvas, RRect rr, double r, {required bool root}) {
-    final rect = rr.outerRect;
-    canvas.drawRRect(
-      rr.shift(const Offset(0, 3)),
-      Paint()
-        ..color = const Color(0x80000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    if (!root) {
-      canvas.drawRRect(
-        rr.inflate(2),
-        Paint()
-          ..color = Pc.blue.withValues(alpha: 0.35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-      );
-    }
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(rect.left + r * 0.7, rect.top + r * 0.6),
-          math.max(rect.width, rect.height) * 0.9,
-          root
-              ? const [Color(0xFFFFFFFF), Color(0xFFEDEBE4), Color(0xFFC9C5B8)]
-              : const [Color(0xFF9AA2FF), Color(0xFF3446F0), Color(0xFF1F27A8)],
-          const [0, 0.55, 1],
-        ),
-    );
-    canvas.drawRRect(
-      rr.deflate(0.5),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..shader = ui.Gradient.linear(rect.topLeft, rect.bottomRight, [
-          root ? const Color(0xFFFFFFFF) : Pc.accent.withValues(alpha: 0.9),
-          root ? const Color(0x66A39E90) : Pc.accent.withValues(alpha: 0.1),
-        ]),
-    );
-    // One bright highlight, top left.
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(rect.left + r * 0.62, rect.top + r * 0.45),
-        width: r * 0.6,
-        height: r * 0.32,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: root ? 0.9 : 0.55),
-    );
   }
 
   void _text(Canvas canvas, String s, Offset center, TextStyle style, {double opacity = 1}) {
@@ -710,4 +660,54 @@ class ChordDiagramPainter extends CustomPainter {
       old.label != label ||
       old.lefty != lefty ||
       old.progress != progress;
+}
+
+/// A drop of blue glass, or bone white for the root.
+void paintGlassDot(Canvas canvas, RRect rr, double r, {required bool root}) {
+  final rect = rr.outerRect;
+  canvas.drawRRect(
+    rr.shift(const Offset(0, 3)),
+    Paint()
+      ..color = const Color(0x80000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+  );
+  if (!root) {
+    canvas.drawRRect(
+      rr.inflate(2),
+      Paint()
+        ..color = Pc.blue.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+  }
+  canvas.drawRRect(
+    rr,
+    Paint()
+      ..shader = ui.Gradient.radial(
+        Offset(rect.left + r * 0.7, rect.top + r * 0.6),
+        math.max(rect.width, rect.height) * 0.9,
+        root
+            ? const [Color(0xFFFFFFFF), Color(0xFFEDEBE4), Color(0xFFC9C5B8)]
+            : const [Color(0xFF9AA2FF), Color(0xFF3446F0), Color(0xFF1F27A8)],
+        const [0, 0.55, 1],
+      ),
+  );
+  canvas.drawRRect(
+    rr.deflate(0.5),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = ui.Gradient.linear(rect.topLeft, rect.bottomRight, [
+        root ? const Color(0xFFFFFFFF) : Pc.accent.withValues(alpha: 0.9),
+        root ? const Color(0x66A39E90) : Pc.accent.withValues(alpha: 0.1),
+      ]),
+  );
+  // One bright highlight, top left.
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: Offset(rect.left + r * 0.62, rect.top + r * 0.45),
+      width: r * 0.6,
+      height: r * 0.32,
+    ),
+    Paint()..color = Colors.white.withValues(alpha: root ? 0.9 : 0.55),
+  );
 }

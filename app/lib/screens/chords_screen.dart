@@ -11,6 +11,7 @@ import '../chords/chord_theory.dart';
 import '../theme/parchord_theme.dart';
 import '../widgets/chord_diagram.dart';
 import '../widgets/chrome.dart';
+import '../widgets/pickers.dart';
 
 /// The chord library: pick a root and a type, see every shape on a piece of
 /// neck, swipe between positions.
@@ -427,12 +428,12 @@ class _Pickers extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _ScrollRow(
+        ScrollRow(
           selected: library.rootIndex,
           itemExtent: 52,
           children: [
             for (var i = 0; i < roots.length; i++)
-              _RootKey(
+              RootKey(
                 root: roots[i],
                 selected: i == library.rootIndex,
                 onTap: () {
@@ -443,13 +444,14 @@ class _Pickers extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        _ScrollRow(
+        ScrollRow(
           selected: Qualities.all.indexOf(library.quality),
           itemExtent: null,
           children: [
             for (final q in Qualities.all)
-              _TypePill(
-                quality: q,
+              LabelPill(
+                label: q.short,
+                semanticsLabel: q.name,
                 selected: q == library.quality,
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -480,10 +482,11 @@ class _Pickers extends StatelessWidget {
                 runSpacing: 10,
                 children: [
                   _CapoStepper(library: library),
-                  _Segmented(
+                  Segmented(
                     labels: const ['Fingers', 'Notes'],
                     selected: library.showNotes ? 1 : 0,
                     onSelected: (i) => library.setShowNotes(i == 1),
+                    semanticsFor: (l) => 'Show ${l.toLowerCase()} on the dots',
                   ),
                 ],
               ),
@@ -584,211 +587,6 @@ class _PlusMinusPainter extends CustomPainter {
 }
 
 /// A horizontal row that keeps its selected item in view.
-class _ScrollRow extends StatefulWidget {
-  const _ScrollRow({required this.children, required this.selected, required this.itemExtent});
-
-  final List<Widget> children;
-  final int selected;
-  final double? itemExtent;
-
-  @override
-  State<_ScrollRow> createState() => _ScrollRowState();
-}
-
-class _ScrollRowState extends State<_ScrollRow> {
-  final _keys = <GlobalKey>[];
-
-  @override
-  void didUpdateWidget(_ScrollRow old) {
-    super.didUpdateWidget(old);
-    if (old.selected != widget.selected) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx = _keys.length > widget.selected ? _keys[widget.selected].currentContext : null;
-        if (ctx != null) {
-          Scrollable.ensureVisible(
-            ctx,
-            alignment: 0.5,
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    while (_keys.length < widget.children.length) {
-      _keys.add(GlobalKey());
-    }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < widget.children.length; i++)
-            Padding(
-              key: _keys[i],
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: widget.children[i],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RootKey extends StatelessWidget {
-  const _RootKey({required this.root, required this.selected, required this.onTap});
-
-  final Root root;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = selected ? Pc.onAccent : Pc.text;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: root.enharmonic == null ? root.name : '${root.name}, also ${root.enharmonic}',
-      excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected ? Pc.text : Pc.surface,
-          border: Border.all(color: selected ? Pc.text : const Color(0x33F3F3F1)),
-          boxShadow: selected
-              ? const [BoxShadow(color: Color(0x663446F0), blurRadius: 18, offset: Offset(0, 6))]
-              : null,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Center(
-              child: Text(
-                root.name,
-                style: PcFonts.style(
-                  size: 16,
-                  weight: FontWeight.w500,
-                  letterSpacingEm: -0.02,
-                  color: ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TypePill extends StatelessWidget {
-  const _TypePill({required this.quality, required this.selected, required this.onTap});
-
-  final Quality quality;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: quality.name,
-      excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        height: 44,
-        decoration: ShapeDecoration(
-          shape: StadiumBorder(side: BorderSide(color: selected ? Pc.text : Pc.border)),
-          color: selected ? Pc.text : Colors.transparent,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  quality.short,
-                  style: PcFonts.style(
-                    size: 15,
-                    weight: selected ? FontWeight.w500 : FontWeight.w400,
-                    color: selected ? Pc.onAccent : Pc.text.withValues(alpha: 0.85),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Segmented extends StatelessWidget {
-  const _Segmented({required this.labels, required this.selected, required this.onSelected});
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Pc.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Pc.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Semantics(
-              button: true,
-              selected: i == selected,
-              label: 'Show ${labels[i].toLowerCase()} on the dots',
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => onSelected(i),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i == selected ? const Color(0x1FF3F3F1) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: PcFonts.style(size: 13, color: i == selected ? Pc.text : Pc.muted),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Type a chord name, like F#m7 or Bbmaj7.
 Future<void> showFindSheet(BuildContext context, ChordLibrary library) {
   return showModalBottomSheet<void>(

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parchord/app.dart';
@@ -28,7 +30,7 @@ void main() {
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(3));
+    expect(find.text('Ready'), findsNWidgets(5));
     expect(find.text('Soon'), findsNWidgets(2));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
@@ -196,6 +198,92 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.bySemanticsLabel('Beat 2, silent'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Stop'));
+    await tester.pump();
+    expect(speaker.looping, isNull);
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('scales: pick a key and scale, play the box, tap a note', (tester) async {
+    final speaker = SilentSpeaker();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(source: FakeMic(), speaker: speaker, now: DateTime(2026, 12, 11, 20)),
+    );
+    await tester.pump();
+    final row = find.bySemanticsLabel(RegExp(r'^Scales\.'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp('^A minor pentatonic. Notes A, C, D, E, G')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.bySemanticsLabel('E'));
+    await tester.pump();
+    await tester.ensureVisible(find.bySemanticsLabel('Blues'));
+    await tester.tap(find.bySemanticsLabel('Blues'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^E blues. Notes E, G, A, B♭, B, D')), findsOneWidget);
+
+    final play = find.bySemanticsLabel('Play the scale up and down');
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(speaker.played, hasLength(1));
+    expect(find.bySemanticsLabel('Playing the scale'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.bySemanticsLabel('Play the scale up and down'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Tuner'), findsOneWidget);
+  });
+
+  testWidgets('progressions: loop in time, change key, stop', (tester) async {
+    final speaker = SilentSpeaker();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(source: FakeMic(), speaker: speaker, now: DateTime(2026, 12, 11, 20)),
+    );
+    await tester.pump();
+    final row = find.bySemanticsLabel(RegExp(r'^Progressions\.'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('I, G major'), findsOneWidget);
+    expect(find.bySemanticsLabel('vi, E minor'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('IV, C major'));
+    await tester.pump();
+    expect(speaker.played, hasLength(1));
+
+    final play = find.bySemanticsLabel('Play the progression');
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(speaker.looping, isNotNull);
+    // Four beats at 96 bpm is 2.5 seconds: the second chord is lit.
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 1500));
+    final card = tester.getSemantics(find.bySemanticsLabel('V, D major'));
+    expect(card.flagsCollection.isSelected, ui.Tristate.isTrue);
+
+    final d = find.bySemanticsLabel('D');
+    await tester.ensureVisible(d);
+    await tester.tap(d);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.bySemanticsLabel('I, D major'), findsOneWidget);
+    expect(speaker.looping, isNotNull, reason: 'it keeps playing in the new key');
+
+    final stop = find.bySemanticsLabel('Stop the progression');
+    await tester.ensureVisible(stop);
+    await tester.tap(stop);
     await tester.pump();
     expect(speaker.looping, isNull);
     await tester.pump(const Duration(milliseconds: 600));

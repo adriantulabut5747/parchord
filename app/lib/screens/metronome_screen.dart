@@ -8,6 +8,7 @@ import '../metronome/metronome.dart';
 import '../theme/parchord_theme.dart';
 import '../tuner/tuner_controller.dart' show HumMood;
 import '../widgets/chrome.dart';
+import '../widgets/play_button.dart';
 import '../widgets/hum.dart';
 import '../widgets/pendulum.dart';
 
@@ -452,7 +453,7 @@ class _Controls extends StatelessWidget {
           children: [
             _TapButton(metronome: m),
             const SizedBox(width: 20),
-            _PlayButton(playing: m.playing, onTap: m.toggle),
+            GlassPlayButton(playing: m.playing, onTap: m.toggle),
             const SizedBox(width: 20),
             // Hum nods along on every click.
             SizedBox(
@@ -706,111 +707,4 @@ class _TapButtonState extends State<_TapButton> with SingleTickerProviderStateMi
       ),
     );
   }
-}
-
-/// The big glass play button, in the blue of the pick.
-class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.playing, required this.onTap});
-
-  final bool playing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: playing ? 'Stop' : 'Start',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 88,
-          height: 88,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              center: Alignment(-0.35, -0.45),
-              radius: 1.05,
-              colors: [Color(0xFF9AA2FF), Pc.blue, Color(0xFF1F27A8)],
-              stops: [0, 0.55, 1],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x993446F0),
-                blurRadius: 36,
-                offset: Offset(0, 14),
-                spreadRadius: -6,
-              ),
-              BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8)),
-            ],
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Specular highlight, like the glass pick.
-              Positioned(
-                top: 12,
-                left: 20,
-                child: Container(
-                  width: 26,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x88FFFFFF), Color(0x00FFFFFF)],
-                    ),
-                  ),
-                ),
-              ),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                child: CustomPaint(
-                  key: ValueKey(playing),
-                  size: const Size(28, 28),
-                  painter: _PlayGlyph(playing),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayGlyph extends CustomPainter {
-  _PlayGlyph(this.playing);
-  final bool playing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = Pc.text;
-    if (playing) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: size.center(Offset.zero), width: 20, height: 20),
-          const Radius.circular(4),
-        ),
-        p,
-      );
-    } else {
-      final path = Path()
-        ..moveTo(size.width * 0.3, size.height * 0.16)
-        ..lineTo(size.width * 0.86, size.height * 0.5)
-        ..lineTo(size.width * 0.3, size.height * 0.84)
-        ..close();
-      canvas.drawPath(
-        path,
-        p
-          ..strokeJoin = StrokeJoin.round
-          ..style = PaintingStyle.fill,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PlayGlyph old) => old.playing != playing;
 }

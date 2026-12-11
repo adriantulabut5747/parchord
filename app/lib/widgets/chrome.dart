@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/parchord_theme.dart';
+import 'grain.dart';
 import 'mark.dart';
 
 /// The top bar: the pick mark, the name and a settings button.
@@ -253,4 +254,105 @@ class PillNav extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A tool that opens from Home on its own page: a back button, the tool's
+/// name, the same glow and film grain as the tabs.
+class ToolPage extends StatelessWidget {
+  const ToolPage({super.key, required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  static Route<void> route(String title, Widget child) => PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 280),
+    pageBuilder: (context, a, b) => ToolPage(title: title, child: child),
+    transitionsBuilder: (context, a, b, child) {
+      final curved = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned(
+            left: -80,
+            right: -80,
+            top: -160,
+            height: 420,
+            child: BlueGlow(fromBottom: false, strength: 0.16),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 64,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        CircleIconButton(
+                          tooltip: 'Back',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: const CustomPaint(size: Size(16, 16), painter: _BackPainter()),
+                        ),
+                        const SizedBox(width: 6),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: PcFonts.style(
+                              size: 20,
+                              weight: FontWeight.w500,
+                              letterSpacingEm: -0.03,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+          const Positioned.fill(child: Grain()),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackPainter extends CustomPainter {
+  const _BackPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Pc.text
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width * 0.6, size.height * 0.2)
+        ..lineTo(size.width * 0.3, size.height * 0.5)
+        ..lineTo(size.width * 0.6, size.height * 0.8),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BackPainter old) => false;
 }

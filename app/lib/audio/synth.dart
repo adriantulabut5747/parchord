@@ -18,6 +18,7 @@ class Synth {
     double hz, {
     double gain = 1,
     double brightness = 0.6,
+    double? maxSeconds,
   }) {
     // Delay line plus a two-point average (half a sample) plus an all-pass
     // for the fraction, so the string sounds exactly at [hz].
@@ -48,7 +49,10 @@ class Synth {
     final decay = 0.9965 + 0.003 * (1 - (hz / 1000).clamp(0.0, 1.0));
     var idx = 0;
     var xPrev = 0.0, apX = 0.0, apY = 0.0, body = 0.0;
-    final length = out.length - start;
+    var length = out.length - start;
+    if (maxSeconds != null) length = math.min(length, (maxSeconds * sampleRate).round());
+    // A hand stops the string at the end of [maxSeconds].
+    final damp = maxSeconds == null ? 0 : (0.05 * sampleRate).round();
     for (var i = 0; i < length; i++) {
       final x = line[idx];
       final lp = 0.5 * (x + xPrev) * decay;
@@ -61,7 +65,8 @@ class Synth {
       if (idx == n) idx = 0;
       // A touch of body: a one-pole low-pass on the output.
       body += (x - body) * 0.6;
-      final env = i < 40 ? i / 40 : 1.0;
+      var env = i < 40 ? i / 40 : 1.0;
+      if (damp > 0 && length - i < damp) env *= (length - i) / damp;
       out[start + i] += body * gain * env;
     }
   }
@@ -83,6 +88,79 @@ class Synth {
       _pluckInto(out, start, midiToHz(midi[s]!), gain: 0.9 - k * 0.04, brightness: 0.55 + s * 0.05);
     }
     return _finish(out, 0.55);
+  }
+
+  /// Notes one after another, [gap] seconds apart, each ringing until the
+  /// next one starts, like a scale picked on one hand.
+  Float32List melody(List<int> midi, {double gap = 0.32, double tail = 1.6}) {
+    final out = Float32List(((midi.length - 1) * gap * sampleRate + tail * sampleRate).round());
+    for (var k = 0; k < midi.length; k++) {
+      final last = k == midi.length - 1;
+      _pluckInto(
+        out,
+        (k * gap * sampleRate).round(),
+        midiToHz(midi[k]),
+        brightness: 0.6,
+        maxSeconds: last ? null : gap + 0.08,
+      );
+    }
+    return _finish(out, 0.5);
+  }
+
+  /// A progression strummed in time: each chord gets [beatsPerChord] beats,
+  /// strummed down on 1, down on 3 and up on the "and" of 3.
+  ///
+  /// With [loop], the sound is exactly the length of the progression and the
+  /// last chord rings into the first, so it can play round and round.
+  Float32List progression(
+    List<List<int?>> chords, {
+    required double bpm,
+    int beatsPerChord = 4,
+    bool loop = false,
+  }) {
+    final beat = 60 / bpm;
+    final chordLen = beat * beatsPerChord;
+    final out = Float32List(((chords.length * chordLen + 1.5) * sampleRate).round());
+    for (var c = 0; c < chords.length; c++) {
+      final t0 = c * chordLen;
+      final hits = <(double, bool, double)>[
+        (0, true, 1.0),
+        if (beatsPerChord >= 3) (beat * 2, true, 0.8),
+        if (beatsPerChord >= 4) (beat * 2.5, false, 0.6),
+      ];
+      for (var h = 0; h < hits.length; h++) {
+        final (at, down, gain) = hits[h];
+        final until = h + 1 < hits.length ? hits[h + 1].$1 : chordLen;
+        final midi = chords[c];
+        final strings = [
+          for (var s = 0; s < midi.length; s++)
+            if (midi[s] != null) s,
+        ];
+        final order = down ? strings : strings.reversed.toList();
+        for (var k = 0; k < order.length; k++) {
+          final s = order[k];
+          final start = ((t0 + at) * sampleRate).round() + (k * 18 * sampleRate / 1000).round();
+          _pluckInto(
+            out,
+            start,
+            midiToHz(midi[s]!),
+            gain: (0.9 - k * 0.04) * gain,
+            brightness: 0.55 + s * 0.05,
+            maxSeconds: !loop && c == chords.length - 1 && h == hits.length - 1
+                ? 2.4
+                : until - at + 0.03,
+          );
+        }
+      }
+    }
+    if (!loop) return _finish(out, 0.55);
+    // Fold the overhang back onto the start.
+    final len = (chords.length * chordLen * sampleRate).round();
+    final looped = Float32List(len);
+    for (var i = 0; i < out.length; i++) {
+      looped[i % len] += out[i];
+    }
+    return _finish(looped, 0.55, fadeOut: false);
   }
 
   /// One string, plucked.
@@ -145,7 +223,7 @@ class Synth {
   }
 
   /// Normalises to [peak] and fades the tail so nothing clicks at the end.
-  Float32List _finish(Float32List out, double peak) {
+  Float32List _finish(Float32List out, double peak, {bool fadeOut = true}) {
     var max = 0.0;
     for (final v in out) {
       if (v.abs() > max) max = v.abs();
@@ -154,7 +232,7 @@ class Synth {
     final fade = (sampleRate * 0.4).round();
     for (var i = 0; i < out.length; i++) {
       final tail = out.length - i;
-      final f = tail < fade ? tail / fade : 1.0;
+      final f = fadeOut && tail < fade ? tail / fade : 1.0;
       // Gentle saturation, like a small amp.
       final v = out[i] * g;
       out[i] = (v / (1 + v.abs() * 0.3)) * f;
