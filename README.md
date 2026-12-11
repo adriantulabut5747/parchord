@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: the tuner, the chord library, the metronome, tunings and capo, scales and progressions, and the practice tracker are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner, the chord library, the metronome, tunings and capo, scales and progressions, the practice tracker, and the recorder and looper are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -14,7 +14,7 @@ Status: the tuner, the chord library, the metronome, tunings and capo, scales an
 | 1 (v1) | Alternate tunings and capo | Ten tunings in the tuner (standard, lowered, dropped, open and DADGAD), and a capo in the chord library that keeps the chord you hear and shows the shape your hand plays above the capo. Built. |
 | 1 (v1) | Scales and chord progressions | Nine scales in every key on a full neck, with the box you practise in lit and played up and down; eleven common progressions in any key, strummed round and round in time with the chord shapes changing as they play. Opened from Home. Built. |
 | 1 (v1) | Practice tracker | A session timer shown as a record that turns while you play, a ring that fills toward a daily goal, streaks (a day counts after five minutes), this week as level meters and the last twelve weeks as a grid, with Hum cheering you on. Kept in a small file on the phone; nothing leaves it. Built. |
-| 1 | Recorder and looper | Record yourself and loop it, kept on the phone |
+| 1 | Recorder and looper | A recorder with a live waveform, a level meter and a list of takes you can play, loop and delete (with undo), saved as WAV files on the phone. A looper drawn as a stomp pedal: stomp to record, stomp to close the loop, stomp again to stack layers, with a ring of lights showing where you are in the loop, undo, and a timing setting to line layers up on your phone. Takes made in the web preview are kept only until the page reloads. Built. |
 | 2 | Stem splitter | Splits a song into drums, bass, vocals, guitar and other parts |
 | 3 | Chord lists | Shows the chords of a song, detected from audio or taken from a chord library |
 | 4 | Player with lyrics and chords | Plays a song with synced lyrics and chords on screen |
@@ -189,6 +189,6 @@ None right now. The look, the theme and the mascot are settled.
 5. ~~Add alternate tunings and a capo.~~ Done.
 6. ~~Build scales and chord progressions.~~ Done.
 7. ~~Build the practice tracker.~~ Done.
-8. Build the recorder and looper.
+8. ~~Build the recorder and looper.~~ Done.
 9. Scaffold the website in `website/` with the pages above, starting with Home and the privacy policy, using the theme in UI and look.
 10. Model Hum, the glass pick mark and the hero guitar in Blender from the specs above.

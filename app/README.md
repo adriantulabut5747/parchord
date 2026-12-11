@@ -8,6 +8,7 @@ The Flutter app, Android first. Version 1 is the guitar tuner and the chord libr
 - `lib/theory/scales.dart`: scales, their boxes on the neck, and progressions written as Roman numerals and spelled in any key.
 - `lib/screens/scales_screen.dart` and `lib/screens/progressions_screen.dart`: the two tools opened from Home, with `lib/widgets/scale_neck.dart` drawing the neck.
 - `lib/practice/practice_log.dart` and `lib/screens/practice_screen.dart`: practice sessions, streaks and the daily goal, saved through `lib/storage/store.dart` (a small file in the app's own folder on Android, local storage on the web preview).
+- `lib/recorder/` and `lib/screens/recorder_screen.dart`, `lib/screens/looper_screen.dart`: the recorder (takes saved as 16-bit WAV through the store) and the looper (layers mixed on the phone and played as one loop; the speaker swaps in the new mix without a gap). `lib/recorder/wav.dart` reads and writes WAV.
 - `lib/pitch/notes.dart`: notes, cents and the ten tunings (standard, half and whole step down, Drop D, Drop C, Open G, D, E and C, DADGAD).
 - `lib/tuner/tuner_controller.dart`: turns microphone samples into a steady reading: automatic or picked string, chromatic mode, A4 reference, a median filter and smoothing, and Hum's mood.
 - `lib/audio/mic.dart` and `android/app/src/main/kotlin/com/parchord/parchord/MainActivity.kt`: the microphone, read with Android's `AudioRecord` through a platform channel, plus the permission flow.

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,7 @@ void main() {
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(6));
+    expect(find.text('Ready'), findsNWidgets(8));
     expect(find.text('Soon'), findsNWidgets(2));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
@@ -331,6 +332,116 @@ void main() {
     await tester.pump();
     expect(find.bySemanticsLabel('Goal 20 minutes'), findsOneWidget);
     expect(store.files[PracticeLog.fileName], contains('"goal":20'));
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  Future<(MemoryStore, FakeMic, SilentSpeaker)> openTool(WidgetTester tester, String name) async {
+    final store = MemoryStore();
+    final mic = FakeMic();
+    final speaker = SilentSpeaker();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(source: mic, speaker: speaker, store: store, now: DateTime(2026, 12, 11, 20)),
+    );
+    await tester.pump();
+    final row = find.bySemanticsLabel(RegExp('^$name\\.'));
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    return (store, mic, speaker);
+  }
+
+  Future<void> play(WidgetTester tester, FakeMic mic, int chunks) async {
+    for (var i = 0; i < chunks; i++) {
+      mic.controller.add(Float32List.fromList(List.filled(4410, i.isEven ? 0.3 : -0.3)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('recorder: record a take, play it, delete it and undo', (tester) async {
+    final (store, mic, speaker) = await openTool(tester, 'Recorder');
+    expect(
+      find.text('Nothing yet. Record a riff, an idea or a whole song, and it lands here.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.bySemanticsLabel('Start recording'));
+    await tester.pump();
+    await tester.pump();
+    expect(mic.listens, 1);
+    expect(find.bySemanticsLabel('Stop recording'), findsOneWidget);
+    await play(tester, mic, 12);
+    expect(find.bySemanticsLabel(RegExp(r'^Recording, 0:01')), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Stop recording'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Take 1'), findsOneWidget);
+    expect(store.blobs.keys.single, endsWith('.wav'));
+    expect(store.files['takes.json'], contains('Take 1'));
+
+    final playTake = find.byTooltip('Play Take 1');
+    await tester.ensureVisible(playTake);
+    await tester.tap(playTake);
+    await tester.pump();
+    await tester.pump();
+    expect(speaker.looping, isNotNull);
+    expect(find.byTooltip('Stop Take 1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Stop Take 1'));
+    await tester.pump();
+    expect(speaker.looping, isNull);
+
+    await tester.tap(find.byTooltip('Delete Take 1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Take 1 deleted'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Take 1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    expect(store.blobs, isNotEmpty, reason: 'an undone delete keeps the file');
+  });
+
+  testWidgets('looper: stomp to record, loop, add a layer and clear', (tester) async {
+    final (_, mic, speaker) = await openTool(tester, 'Looper');
+    expect(find.text('Stomp to record'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Start recording'));
+    await tester.pump();
+    await tester.pump();
+    expect(mic.listens, 1);
+    await play(tester, mic, 10);
+    expect(find.textContaining('Recording 1.0'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Close the loop'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Looping 1.0 s, 1 layer'), findsOneWidget);
+    expect(speaker.looping, isNotNull);
+
+    await tester.tap(find.bySemanticsLabel('Record a layer'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Adding a layer'), findsOneWidget);
+    await play(tester, mic, 11);
+    expect(find.text('Looping 1.0 s, 2 layers'), findsOneWidget);
+
+    final timing = find.byTooltip('More correction');
+    await tester.ensureVisible(timing);
+    await tester.tap(timing);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Layer timing 160 milliseconds'), findsOneWidget);
+
+    await tester.tap(find.text('Clear'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Stomp to record'), findsOneWidget);
+    expect(speaker.looping, isNull);
     await tester.pump(const Duration(milliseconds: 600));
   });
 }

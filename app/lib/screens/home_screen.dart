@@ -16,6 +16,8 @@ class HomeScreen extends StatelessWidget {
     this.onScales,
     this.onProgressions,
     this.onPractice,
+    this.onRecorder,
+    this.onLooper,
     this.now,
   });
 
@@ -25,6 +27,8 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onScales;
   final VoidCallback? onProgressions;
   final VoidCallback? onPractice;
+  final VoidCallback? onRecorder;
+  final VoidCallback? onLooper;
 
   /// For tests; defaults to the current time.
   final DateTime? now;
@@ -69,8 +73,22 @@ class HomeScreen extends StatelessWidget {
         live: onPractice != null,
         onTap: onPractice,
       ),
-      const _Tool('07', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
-      const _Tool('08', 'Player', 'Your songs with lyrics and chords.'),
+      _Tool(
+        '07',
+        'Recorder',
+        'Catch an idea before it slips away.',
+        live: onRecorder != null,
+        onTap: onRecorder,
+      ),
+      _Tool(
+        '08',
+        'Looper',
+        'Stomp, play, stack layers. A band of one.',
+        live: onLooper != null,
+        onTap: onLooper,
+      ),
+      const _Tool('09', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
+      const _Tool('10', 'Player', 'Your songs with lyrics and chords.'),
     ];
     final headline = PcFonts.display(46)
         .copyWith(shadows: const [Shadow(color: Color(0x99000000), blurRadius: 18)]);

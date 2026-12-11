@@ -14,6 +14,10 @@ import 'screens/practice_screen.dart';
 import 'screens/progressions_screen.dart';
 import 'screens/scales_screen.dart';
 import 'screens/tuner_screen.dart';
+import 'recorder/looper.dart';
+import 'recorder/recorder.dart';
+import 'screens/looper_screen.dart';
+import 'screens/recorder_screen.dart';
 import 'storage/store.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
@@ -82,6 +86,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     store: widget.store,
     clock: widget.now == null ? null : () => widget.now!,
   );
+  late final RecorderController _recorder = RecorderController(
+    source: widget.source,
+    speaker: widget.speaker,
+    store: widget.store,
+    clock: widget.now == null ? null : () => widget.now!,
+  );
+  late final Looper _looper = Looper(source: widget.source, speaker: widget.speaker);
   int _tab = 0;
   bool _foreground = true;
 
@@ -90,6 +101,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _practice.load();
+    _recorder.load();
   }
 
   @override
@@ -99,6 +111,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _chords.dispose();
     _metronome.dispose();
     _practice.dispose();
+    _recorder.dispose();
+    _looper.dispose();
     super.dispose();
   }
 
@@ -143,6 +157,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ),
         onPractice: () =>
             Navigator.of(context).push(ToolPage.route('Practice', PracticeScreen(log: _practice))),
+        onRecorder: () {
+          // One sound at a time: the metronome and a take share the speaker.
+          _metronome.stop();
+          Navigator.of(context)
+              .push(ToolPage.route('Recorder', RecorderScreen(controller: _recorder)));
+        },
+        onLooper: () {
+          _metronome.stop();
+          Navigator.of(context).push(ToolPage.route('Looper', LooperScreen(looper: _looper)));
+        },
         now: widget.now,
       ),
       1 => TunerScreen(controller: _tuner),

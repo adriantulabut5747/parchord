@@ -18,6 +18,14 @@ abstract class Speaker {
   Future<void> loop(Float32List samples);
 
   Future<void> stopLoop();
+
+  /// Swaps the playing loop for [samples] without losing its place, when
+  /// they're the same length; otherwise starts [samples] as a new loop.
+  Future<void> replaceLoop(Float32List samples);
+
+  /// How far into the loop playback is, in samples, or null when no loop
+  /// plays.
+  Future<int?> loopPosition();
 }
 
 /// The phone's speaker, through `MainActivity.kt` on Android.
@@ -37,6 +45,16 @@ class PlatformSpeaker implements Speaker {
 
   @override
   Future<void> stopLoop() => _channel.invokeMethod('stopLoop');
+
+  @override
+  Future<void> replaceLoop(Float32List samples) =>
+      _channel.invokeMethod('replaceLoop', {'samples': samples, 'sampleRate': sampleRate});
+
+  @override
+  Future<int?> loopPosition() async {
+    final p = await _channel.invokeMethod<int>('loopPosition');
+    return p == null || p < 0 ? null : p;
+  }
 }
 
 /// Makes no sound and remembers what it was asked to play.
@@ -55,4 +73,13 @@ class SilentSpeaker implements Speaker {
 
   @override
   Future<void> stopLoop() async => looping = null;
+
+  @override
+  Future<void> replaceLoop(Float32List samples) async => looping = samples;
+
+  /// What [loopPosition] answers; tests move it by hand.
+  int position = 0;
+
+  @override
+  Future<int?> loopPosition() async => looping == null ? null : position % looping!.length;
 }
