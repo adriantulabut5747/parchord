@@ -33,3 +33,14 @@ Inter Tight comes from the `google_fonts` package, which downloads it the first 
 ## Launcher icons
 
 `flutter test tool/render_icons_test.dart` redraws the launcher icons from the 2D pick. Swap in renders of the Blender pick when they're ready.
+
+## Web preview
+
+The same app also runs in a browser. `.github/workflows/pages.yml` builds it on
+every push to `main` or `app-tuner-v1` and publishes it to the `gh-pages`
+branch. GitHub Pages serves that branch at
+https://adriantulabut5747.github.io/parchord/ once Pages is switched on
+(Settings > Pages > Deploy from a branch > `gh-pages`, folder `/ (root)`).
+
+The browser asks for the microphone the first time you open the tuner. Pages
+is served over HTTPS, which browsers require for microphone access.
