@@ -121,6 +121,23 @@ final scenes = <String, Scene>{
     await tap(t, find.bySemanticsLabel('Tune'));
     await tap(t, find.bySemanticsLabel(RegExp('^Tuning:')));
   },
+  'scales': (t, mic) async => tap(t, find.bySemanticsLabel(RegExp(r'^Scales\.'))),
+  'scales-playing': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Scales\.')));
+    await tap(t, find.bySemanticsLabel('Play the scale up and down'), ms: 1250);
+  },
+  'scales-degrees': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Scales\.')));
+    await tap(t, find.bySemanticsLabel('C'));
+    await tap(t, find.bySemanticsLabel('Major'));
+    await tap(t, find.bySemanticsLabel('Show degrees on the dots'));
+  },
+  'progressions': (t, mic) async => tap(t, find.bySemanticsLabel(RegExp(r'^Progressions\.'))),
+  'progressions-playing': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Progressions\.')));
+    await tap(t, find.bySemanticsLabel('Andalusian'));
+    await tap(t, find.bySemanticsLabel('Play the progression'), ms: 3400);
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));
@@ -148,7 +165,15 @@ void main() {
       final name = '${e.key}-${s.key}';
       if (only != null && !RegExp(only).hasMatch(name)) continue;
       if (s.key != 'phone' &&
-          !const {'home', 'tuner-intune', 'chords', 'chords-bm7', 'metronome'}.contains(e.key)) {
+          !const {
+            'home',
+            'tuner-intune',
+            'chords',
+            'chords-bm7',
+            'metronome',
+            'scales',
+            'progressions',
+          }.contains(e.key)) {
         continue;
       }
       testWidgets(name, (t) => shoot(t, name, s.value, e.value));

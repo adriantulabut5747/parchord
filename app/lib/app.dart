@@ -9,6 +9,8 @@ import 'metronome/metronome.dart';
 import 'screens/chords_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/metronome_screen.dart';
+import 'screens/progressions_screen.dart';
+import 'screens/scales_screen.dart';
 import 'screens/tuner_screen.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
@@ -106,6 +108,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         onTuneUp: () => _select(_tune),
         onChords: () => _select(2),
         onMetronome: () => _select(3),
+        onScales: () =>
+            Navigator.of(context)
+                .push(ToolPage.route('Scales', ScalesScreen(speaker: widget.speaker))),
+        onProgressions: () => Navigator.of(context).push(
+          ToolPage.route(
+            'Progressions',
+            ProgressionsScreen(speaker: widget.speaker, metronome: _metronome),
+          ),
+        ),
         now: widget.now,
       ),
       1 => TunerScreen(controller: _tuner),
