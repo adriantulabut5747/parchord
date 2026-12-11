@@ -53,15 +53,49 @@ One repo with two folders, so the app and site share one plan, one issue list an
 
 ## UI and look (proposal, not decided)
 
-First mockups exist for the tuner screen, the app home screen and the website home page. They use this proposed look, which will change once preferences are in:
+Goal: a look that feels made by hand for guitar players, not a generic app template.
 
-- **Theme:** dark by default, easy to read on a dim stage.
-- **Colours:** near-black ground (#0E1013), teal (#2DD4BF) for in tune and main actions, orange (#F5A524) for out of tune.
-- **Type:** Space Grotesk for headings and the big note, Inter for text.
-- **App navigation:** a bottom bar with Home, Tuner, Chords and Player. Features not built yet show as Coming soon.
-- **Tuner screen:** tuning picker, large note and frequency, a needle gauge from -50 to +50 cents, a plain-words status (for example "6 cents flat, tighten"), and six string buttons with auto detect.
+### Direction: Pedalboard
 
-Still to settle: vibe, colours, dark or light, apps whose look you like, and a logo.
+The app feels like real stage gear.
+
+- **Screens as hardware:** features are guitar pedals on a pedalboard, with enamel colours, knobs, a footswitch and an LED that lights when a pedal is on. The bottom bar is a row of mini pedals.
+- **Stamped labels:** small caps in Space Mono, like the printing on a pedal or amp. Headings in Bricolage Grotesque, which has more character than the usual app fonts.
+- **Colours:** stage black #141210, cream #F4EDE1, Pip mustard #F2B544, in-tune mint #7FD1B9, off-tune tomato #EE6A4D, plus darker enamel reds, golds and plums for pedals that aren't live yet.
+- **Tuner screen:** a 3D guitar headstock with six real tuning pegs you tap to pick a string, an LED strip meter instead of a needle, a big note with the cents readout, and Pip reacting underneath.
+- **Website:** the same pedalboard language, a hero with a 3D guitar render and Pip, the roadmap shown as a taped setlist, and an "Ask Pip" support section.
+
+### Mascot: Pip
+
+A living guitar pick with tuning-peg ears. Cheerful, a little dramatic, always on your side.
+
+- **Moods:** calm (listening), worried (flat, sinks down), startled (sharp, stretches up), thrilled (in tune, jumps).
+- **Where Pip appears:** the tuner (live reactions), home (greeting and next step), waiting screens (strums a tiny guitar while songs split), empty screens (holds a sign), and wins (all six strings in tune).
+
+### What the mockups are, honestly
+
+The mockups draw Pip and the headstock as flat browser graphics to show layout, size and behaviour. They are stand-ins. The real 3D mascot and guitars have to be modelled in Blender by you or a 3D artist, from the spec below.
+
+## Blender asset spec
+
+### Pip (mascot)
+
+- **Shape:** a guitar pick body, rounded triangle pointing down, about 1.1 times taller than wide, with two chrome tuning-peg ears on short stalks.
+- **Material:** soft clay or vinyl-toy look, mustard #F2B544 with a warm darker edge, a soft highlight top left, blush on the cheeks. Eyes are simple white with dark pupils so they read at small sizes.
+- **Rig:** body squash and stretch, eyes (look direction, blink), brows, mouth shapes (smile, open grin, worried wobble, "o"), and small arms for waving and strumming.
+- **Animations:** idle loop, flat (sink and worry), sharp (stretch and startle), in tune (jump and cheer), wave hello, strum while waiting, hold a sign.
+- **Delivery:** one GLB per animation set, under about 15,000 triangles, textures at 1024 px or less. Also render a transparent PNG turnaround and each mood still for the website and store listing.
+
+### Guitars
+
+- **Headstock (tuner screen):** a 3+3 headstock with six separate tuning pegs as their own objects so each can light up and turn. Rosewood or maple face, cream binding, the parchord logo inlaid. Under about 20,000 triangles.
+- **Hero guitar (website, store):** a full electric guitar in parchord colours, rendered as high-resolution stills and a short turntable video. This one can be high detail because it isn't drawn live in the app.
+
+### How 3D ships in the Flutter app
+
+- **Real-time 3D:** `flutter_scene` (renders glTF/GLB with lighting and animation, built on Flutter GPU) for the headstock and Pip. Fallback if it is unstable on some phones: `model_viewer_plus`, which shows GLB files in a web view.
+- **Lighter option for Pip:** pre-render Pip's animations from Blender as image sequences, or rebuild them in Rive (`rive` package) from the renders. This is smoother on cheap Android phones and keeps the app small.
+- **Recommendation:** live 3D for the headstock, where turning pegs is the point, and pre-rendered or Rive animation for Pip.
 
 ## Phase 1: guitar tuner
 
