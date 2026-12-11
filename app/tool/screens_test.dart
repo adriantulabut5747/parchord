@@ -2,12 +2,15 @@
 //
 // Run from app/:  flutter test tool/screens_test.dart --update-goldens
 // Pictures land in ../../shots (outside the repo).
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parchord/app.dart';
+import 'package:parchord/practice/practice_log.dart';
+import 'package:parchord/storage/store.dart';
 import 'package:parchord/audio/speaker.dart';
 
 import '../test/fake_mic.dart';
@@ -40,7 +43,12 @@ Future<void> shoot(WidgetTester tester, String name, Size size, Scene scene) asy
   addTearDown(() => debugDisableShadows = true);
   final mic = FakeMic();
   await tester.pumpWidget(
-    ParchordApp(source: mic, speaker: SilentSpeaker(), now: DateTime(2026, 12, 11, 21)),
+    ParchordApp(
+      source: mic,
+      speaker: SilentSpeaker(),
+      store: _practiceStore(running: name.startsWith('practice-running')),
+      now: DateTime(2026, 12, 11, 21),
+    ),
   );
   await tester.pump(const Duration(milliseconds: 600));
   await scene(tester, mic);
@@ -48,6 +56,28 @@ Future<void> shoot(WidgetTester tester, String name, Size size, Scene scene) asy
   // Let animations and timers finish before the next scene.
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 2));
+}
+
+/// A few weeks of made-up practice, so the practice screen has something to
+/// show: a six-day streak and eleven minutes so far today.
+MemoryStore _practiceStore({required bool running}) {
+  final days = <String, int>{};
+  final today = DateTime(2026, 12, 11);
+  const pattern = [0, 1500, 900, 0, 2400, 600, 1200, 1800, 0, 0, 900, 2100, 300, 1500];
+  for (var i = 1; i < 80; i++) {
+    final d = DateTime(today.year, today.month, today.day - i);
+    final s = i <= 5 ? [1500, 960, 2100, 1200, 700][i - 1] : pattern[i % pattern.length];
+    if (i > 5 && i < 7) continue;
+    if (s > 0) days[PracticeLog.keyOf(d)] = s;
+  }
+  days[PracticeLog.keyOf(today)] = 11 * 60;
+  return MemoryStore({
+    PracticeLog.fileName: jsonEncode({
+      'goal': 20,
+      'days': days,
+      if (running) 'startedAt': DateTime(2026, 12, 11, 20, 52, 26).toIso8601String(),
+    }),
+  });
 }
 
 Future<void> tap(WidgetTester t, Finder f, {int ms = 700}) async {
@@ -138,6 +168,12 @@ final scenes = <String, Scene>{
     await tap(t, find.bySemanticsLabel('Andalusian'));
     await tap(t, find.bySemanticsLabel('Play the progression'), ms: 3400);
   },
+  'practice': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Practice\.')), ms: 900);
+  },
+  'practice-running': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Practice\.')), ms: 2500);
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));
@@ -173,6 +209,7 @@ void main() {
             'metronome',
             'scales',
             'progressions',
+            'practice',
           }.contains(e.key)) {
         continue;
       }
