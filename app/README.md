@@ -11,7 +11,8 @@ The Flutter app, Android first. Version 1 is the guitar tuner and the chord libr
 - `lib/chords/`: chord spelling from intervals (`chord_theory.dart`), every shape for every chord (`voicings.dart`) and the screen's state, including chord-name search (`chord_library.dart`).
 - `lib/widgets/chord_diagram.dart`: the neck drawing, with the slide between shapes and the strings shaking when strummed.
 - `lib/audio/synth.dart` and `lib/audio/speaker.dart`: a plucked-string synth for the strum, played through `AudioTrack` on Android (the `parchord/speaker` channel in `MainActivity.kt`) and Web Audio in the browser.
-- `lib/screens/`: Home, Tuner and Chords. Player shows "Soon".
+- `lib/metronome/metronome.dart` and `lib/widgets/pendulum.dart`: the metronome. Each bar is made in code as one sound and looped by the speaker, so the clicks keep exact time; the screen reads the position every frame to swing the arm.
+- `lib/screens/`: Home, Tuner, Chords and Metronome. Splitter and Player show "Soon" on Home.
 - `lib/widgets/hum.dart` and `lib/widgets/mark.dart`: Hum and the glass pick, drawn in code as 2D stand-ins until the Blender renders exist.
 - `lib/theme/parchord_theme.dart`: colours and type from the plan's UI and look section.
 
