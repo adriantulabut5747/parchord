@@ -1,8 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The tuner listens to your strings. Sound is analysed on the phone and never saved or sent. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Only for downloading the Inter Tight font once; bundle the font files to drop this. -->
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
 
     <application

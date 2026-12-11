@@ -4,8 +4,10 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Handler
@@ -19,12 +21,14 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Hosts the Flutter app and gives it the microphone.
  *
- * Two channels, both used by lib/audio/mic.dart:
+ * Channels:
  * - parchord/mic (methods): permission, requestPermission, openSettings
  * - parchord/mic/samples (events): FloatArray chunks of mono samples, -1 to 1
+ * - parchord/speaker (methods, lib/audio/speaker.dart): play, loop, stopLoop
  */
 class MainActivity : FlutterActivity() {
     private val mic = MicStreamer()
+    private val speaker = Speaker()
     private var pendingPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -44,6 +48,24 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 else -> result.notImplemented()
+            }
+        }
+        MethodChannel(messenger, "parchord/speaker").setMethodCallHandler { call, result ->
+            val samples = call.argument<FloatArray>("samples")
+            val rate = call.argument<Int>("sampleRate") ?: 44100
+            try {
+                when (call.method) {
+                    "play" -> speaker.play(samples!!, rate)
+                    "loop" -> speaker.loop(samples!!, rate)
+                    "stopLoop" -> speaker.stopLoop()
+                    else -> {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
+                }
+                result.success(null)
+            } catch (e: Exception) {
+                result.error("speaker", e.message, null)
             }
         }
     }
@@ -86,8 +108,14 @@ class MainActivity : FlutterActivity() {
         pendingPermission = null
     }
 
+    override fun onPause() {
+        speaker.stopLoop()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         mic.stop()
+        speaker.release()
         super.onDestroy()
     }
 
@@ -187,5 +215,78 @@ private class MicStreamer : EventChannel.StreamHandler {
 
     companion object {
         const val CHUNK = 1024
+    }
+}
+
+/**
+ * Plays sounds the app makes in Dart. Each one-shot gets its own static
+ * AudioTrack so strums can overlap; the loop is one static track with loop
+ * points, which keeps metronome beats sample-exact.
+ */
+private class Speaker {
+    private val main = Handler(Looper.getMainLooper())
+    private val playing = ArrayDeque<AudioTrack>()
+    private var looping: AudioTrack? = null
+
+    private fun track(samples: FloatArray, rate: Int): AudioTrack {
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                    .setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(samples.size * 4)
+            .build()
+        track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+        return track
+    }
+
+    fun play(samples: FloatArray, rate: Int) {
+        if (samples.isEmpty()) return
+        // Keep a handful at once; the oldest is the quietest by now.
+        while (playing.size >= 6) playing.removeFirst().let { stopAndRelease(it) }
+        val t = track(samples, rate)
+        playing.addLast(t)
+        t.play()
+        val ms = samples.size * 1000L / rate + 250
+        main.postDelayed({
+            if (playing.remove(t)) stopAndRelease(t)
+        }, ms)
+    }
+
+    fun loop(samples: FloatArray, rate: Int) {
+        stopLoop()
+        if (samples.isEmpty()) return
+        val t = track(samples, rate)
+        t.setLoopPoints(0, samples.size, -1)
+        t.play()
+        looping = t
+    }
+
+    fun stopLoop() {
+        looping?.let { stopAndRelease(it) }
+        looping = null
+    }
+
+    fun release() {
+        stopLoop()
+        while (playing.isNotEmpty()) stopAndRelease(playing.removeFirst())
+    }
+
+    private fun stopAndRelease(t: AudioTrack) {
+        try {
+            t.stop()
+        } catch (_: IllegalStateException) {
+        }
+        t.release()
     }
 }

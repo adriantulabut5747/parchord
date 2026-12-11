@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Colours from the plan's UI and look section.
@@ -34,9 +33,12 @@ abstract final class Pc {
   );
 }
 
-/// Inter Tight everywhere. Tests turn this off so they don't need the network.
+/// Inter Tight everywhere, bundled with the app (assets/fonts) so it
+/// works offline and never pops in late. Widget tests turn it off and use the
+/// test font.
 abstract final class PcFonts {
-  static bool useGoogleFonts = true;
+  static const family = 'InterTight';
+  static bool useBundledFont = true;
 
   static TextStyle style({
     double size = 16,
@@ -45,14 +47,16 @@ abstract final class PcFonts {
     double? height,
     Color color = Pc.text,
   }) {
-    final base = TextStyle(
+    return TextStyle(
+      fontFamily: useBundledFont ? family : null,
+      // Inter Tight has no ♯ or ♭, so those come from Noto Music.
+      fontFamilyFallback: useBundledFont ? const ['Accidentals'] : null,
       fontSize: size,
       fontWeight: weight,
       letterSpacing: letterSpacingEm == null ? null : letterSpacingEm * size,
       height: height,
       color: color,
     );
-    return useGoogleFonts ? GoogleFonts.interTight(textStyle: base) : base;
   }
 
   /// Big headings: weight 400, -0.05em, line height 0.98.
@@ -75,8 +79,8 @@ ThemeData parchordTheme() {
     ),
     splashFactory: InkRipple.splashFactory,
   );
-  final textTheme = PcFonts.useGoogleFonts
-      ? GoogleFonts.interTightTextTheme(base.textTheme)
+  final textTheme = PcFonts.useBundledFont
+      ? base.textTheme.apply(fontFamily: PcFonts.family)
       : base.textTheme;
   return base.copyWith(
     textTheme: textTheme.apply(bodyColor: Pc.text, displayColor: Pc.text),

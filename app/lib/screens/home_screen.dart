@@ -8,9 +8,10 @@ import '../widgets/scene.dart';
 
 /// Home: Hum says hello, and the tools are big numbered rows.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onTuneUp, this.now});
+  const HomeScreen({super.key, required this.onTuneUp, required this.onChords, this.now});
 
   final VoidCallback onTuneUp;
+  final VoidCallback onChords;
 
   /// For tests; defaults to the current time.
   final DateTime? now;
@@ -26,11 +27,12 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final tools = [
       _Tool('01', 'Tuner', 'Tune any string by ear or by tap.', live: true, onTap: onTuneUp),
-      const _Tool('02', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
-      const _Tool('03', 'Chords', 'Every chord, with finger shapes.'),
+      _Tool('02', 'Chords', '204 chords, every shape up the neck.', live: true, onTap: onChords),
+      const _Tool('03', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
       const _Tool('04', 'Player', 'Your songs with lyrics and chords.'),
     ];
-    final headline = PcFonts.display(46);
+    final headline = PcFonts.display(46)
+        .copyWith(shadows: const [Shadow(color: Color(0x99000000), blurRadius: 18)]);
 
     return LayoutBuilder(
       builder: (context, constraints) {
