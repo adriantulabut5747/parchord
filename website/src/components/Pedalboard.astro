@@ -1,0 +1,127 @@
+---
+// The roadmap as a pedalboard: one pedal per phase, cabled left to right.
+// A lit LED means that phase is built. Stomp a pedal to try it.
+interface Props { detailed?: boolean }
+const { detailed = false } = Astro.props;
+const phases = [
+  { n: 1, name: 'Toolkit', what: 'Tuner, chords, metronome, tunings and capo, scales, practice tracker, recorder and looper', state: 'Built', on: true, skin: 'blue' },
+  { n: 2, name: 'Splitter', what: 'Split a song into drums, bass, vocals and guitar, on the phone', state: 'Built', on: true, skin: 'violet' },
+  { n: 3, name: 'Chord lists', what: 'The chords of a song, detected from the audio', state: 'Next', on: false, skin: 'steel' },
+  { n: 4, name: 'Player', what: 'Play a song with its lyrics and chords on screen', state: 'Later', on: false, skin: 'steel' },
+];
+---
+<div class:list={['board', { detailed }]} data-board>
+  {phases.map((p, k) => (
+    <article class:list={['pedal', p.skin, { on: p.on }]}>
+      <span class="jack in" aria-hidden="true"></span><span class="jack out" aria-hidden="true"></span>
+      {k < phases.length - 1 && <span class="cable" aria-hidden="true"></span>}
+      <div class="screws" aria-hidden="true"><i></i><i></i></div>
+      <div class="knobs" aria-hidden="true"><span></span><span></span></div>
+      <span class="led" aria-hidden="true"></span>
+      <div class="plate"><h3><span class="ph">Phase {p.n}</span>{p.name}</h3></div>
+      {detailed && <p class="what">{p.what}</p>}
+      <p class="state">{p.state}</p>
+      <button class="switch" type="button" aria-label={`Stomp the phase ${p.n} pedal`}>
+        <span></span>
+      </button>
+      <span class="maker" aria-hidden="true">parchord · PC-0{p.n}</span>
+      <p class="msg tiny" aria-live="polite"></p>
+    </article>
+  ))}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-board]').forEach((board) => {
+    board.querySelectorAll<HTMLElement>('.pedal').forEach((pedal) => {
+      const btn = pedal.querySelector('button')!;
+      const msg = pedal.querySelector<HTMLElement>('.msg')!;
+      let t = 0;
+      btn.addEventListener('click', () => {
+        pedal.classList.remove('stomp');
+        void pedal.offsetWidth;
+        pedal.classList.add('stomp');
+        if (pedal.classList.contains('on')) {
+          pedal.classList.toggle('bypass');
+          msg.textContent = pedal.classList.contains('bypass') ? 'Bypassed. Stomp again.' : 'Back on.';
+        } else {
+          msg.textContent = 'Not wired up yet.';
+        }
+        clearTimeout(t);
+        t = window.setTimeout(() => { msg.textContent = ''; }, 1800);
+      });
+    });
+  });
+</script>
+
+<style>
+  .board { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4%; padding: 38px 30px 46px; border-radius: 22px;
+    /* An aluminium frame around a hook-and-loop deck. */
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), linear-gradient(180deg, #34363e, #24252b);
+    box-shadow: 0 0 0 7px #4a4c55, 0 0 0 8px rgba(255,255,255,.14), 0 40px 80px -30px #000, inset 0 2px 0 rgba(255,255,255,.08);
+    margin: 8px;
+  }
+
+  .pedal {
+    --body: linear-gradient(165deg, #6570ff, #3446f0 45%, #1f27a8);
+    position: relative; z-index: 1; aspect-ratio: 5 / 7.6; border-radius: 16px; padding: 16px 14px 12px;
+    background: var(--body); color: #fff;
+    box-shadow: 0 22px 34px -16px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -4px 0 rgba(0,0,0,.28), inset 1px 0 0 rgba(255,255,255,.12);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    transition: transform .12s ease; min-width: 0;
+  }
+  /* With the descriptions in, let the pedals grow taller instead of wider. */
+  .detailed .pedal { aspect-ratio: auto; min-height: 380px; }
+  .pedal.violet { --body: linear-gradient(165deg, #bcb2ff, #8070f0 45%, #4b3db8); }
+  .pedal.steel { --body: repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px), linear-gradient(165deg, #7a7d87, #565962 50%, #3c3e45); color: #eceef2; }
+  .pedal.stomp { animation: stomp .22s ease; }
+  @keyframes stomp { 40% { transform: translateY(3px) scale(.99); } }
+
+  .jack { position: absolute; top: 24%; width: 9px; height: 18px; background: linear-gradient(180deg, #d9dbe1, #80838c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); z-index: -1; }
+  .jack.in { right: -6px; border-radius: 0 3px 3px 0; }
+  .jack.out { left: -6px; border-radius: 3px 0 0 3px; }
+  .cable { position: absolute; left: calc(100% + 2px); top: calc(24% + 6px); width: calc(18.2% - 4px); height: 30px; border: 6px solid #0b0b0d; border-top: 0; border-radius: 0 0 18px 18px; z-index: -2; }
+
+  .screws { position: absolute; inset: 8px 8px auto; display: flex; justify-content: space-between; }
+  .screws i { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f0f1f4, #7c7f88); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); position: relative; }
+  .screws i::after { content: ''; position: absolute; left: 1px; right: 1px; top: 3px; height: 1px; background: rgba(0,0,0,.45); transform: rotate(35deg); }
+  .knobs { display: flex; gap: 16%; width: 100%; justify-content: center; margin-top: 8px; }
+  .knobs span { width: 30%; aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.07) 0 4deg, transparent 4deg 12deg), radial-gradient(circle at 38% 32%, #42444c, #111216 70%); box-shadow: 0 4px 8px rgba(0,0,0,.5), 0 0 0 2px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14); position: relative; }
+  .knobs span::after { content: ''; position: absolute; left: 50%; top: 10%; width: 2px; height: 32%; margin-left: -1px; border-radius: 2px; background: #f3f3f1; transform-origin: 50% 125%; }
+  .knobs span:first-child::after { transform: rotate(-40deg); }
+  .knobs span:last-child::after { transform: rotate(55deg); }
+
+  .led { width: 10px; height: 10px; border-radius: 50%; margin: 12px 0 10px; background: #3a1414; box-shadow: 0 0 0 2px rgba(0,0,0,.25), inset 0 1px 2px rgba(0,0,0,.6); transition: background-color .15s, box-shadow .15s; }
+  .pedal.on .led { background: radial-gradient(circle at 40% 35%, #ffd2cc, #ff5a4f 55%); box-shadow: 0 0 18px 7px rgba(255, 90, 79, .75), 0 0 0 2px rgba(0,0,0,.25), inset 0 -1px 1px rgba(0,0,0,.3); }
+  .pedal.on.bypass .led { background: #3a1414; box-shadow: 0 0 0 2px rgba(0,0,0,.25), inset 0 1px 2px rgba(0,0,0,.6); }
+
+  .plate { width: 100%; padding: 9px 8px 10px; border-radius: 8px; background: rgba(8, 9, 14, .28); box-shadow: inset 0 1px 3px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.12); }
+  h3 { font-size: clamp(15px, 1.6vw, 20px); letter-spacing: -0.02em; line-height: 1.1; font-weight: 500; display: grid; gap: 4px; margin: 0; }
+  .ph { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 400; opacity: .8; }
+  .what { font-size: 13px; line-height: 1.4; opacity: .9; margin: 10px 0 0; }
+  .state { margin: 8px 0 12px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+  /* With descriptions of different lengths, keep the state labels and switches on one line. */
+  .detailed .state { margin-top: auto; padding-top: 10px; }
+  .detailed .switch { margin-top: 0; }
+  .switch {
+    margin-top: auto; width: 44%; aspect-ratio: 1; min-width: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    /* Chrome footswitch on a dark threaded ring. */
+    background: radial-gradient(circle at 40% 35%, #ffffff, #b8bbc3 45%, #6b6e77 80%);
+    box-shadow: 0 0 0 4px #1d1e23, 0 0 0 5px rgba(255,255,255,.18), 0 8px 12px rgba(0,0,0,.5), inset 0 -2px 3px rgba(0,0,0,.3);
+    display: grid; place-items: center; transition: transform .1s;
+  }
+  .switch span { width: 56%; aspect-ratio: 1; clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%); background: #4c4f57; display: grid; place-items: center; }
+  .switch span::after { content: ''; width: 84%; aspect-ratio: 1; clip-path: inherit; background: linear-gradient(160deg, #f4f5f7, #9fa2aa); }
+  .switch:active { transform: scale(.94); }
+  .switch:focus-visible { outline-color: #fff; outline-offset: 6px; }
+  .maker { margin-top: 10px; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; opacity: .55; white-space: nowrap; }
+  .msg { position: absolute; left: 0; right: 0; bottom: -30px; margin: 0; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 16px; padding: 26px 18px 46px; }
+    .cable { display: none; }
+    .jack { display: none; }
+    .what { font-size: 12px; }
+    .switch { width: 40%; }
+    .knobs span { width: 28%; }
+  }
+</style>

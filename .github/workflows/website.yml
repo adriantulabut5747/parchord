@@ -1,0 +1,51 @@
+name: Website
+
+# Rebuilds only the website (website/) and swaps it into the site/ folder of
+# the gh-pages branch, leaving the app's web preview as it is. The Web preview
+# workflow also builds the website, so either one leaves both in place.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build and check the website
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
+          npm run check
+
+      - name: Swap it into gh-pages/site
+        run: |
+          git clone --depth 1 -b gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pages
+          rm -rf pages/site
+          cp -r website/dist pages/site
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site
+          if git diff --cached --quiet; then echo "No change to the website."; exit 0; fi
+          git commit -q -m "Website from ${GITHUB_SHA::7}"
+          git push origin gh-pages

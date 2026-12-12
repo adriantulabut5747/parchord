@@ -1,0 +1,95 @@
+---
+import Page from '../layouts/Page.astro';
+import Phone from '../components/Phone.astro';
+import { tools, previewUrl } from '../data/tools';
+---
+<Page
+  title="Features"
+  page="features"
+  eyebrow="Features"
+  heading="What’s in the case."
+  lede="Eight tools, all built, all running on your phone. These are real screens from the app."
+>
+  <nav class="jump" aria-label="Tools on this page" data-jump>
+    {tools.map((t, k) => <a href={`#${t.slug}`} title={t.name}><span>{String(k + 1).padStart(2, '0')}</span>{t.slug[0].toUpperCase() + t.slug.slice(1)}</a>)}
+  </nav>
+
+  <div class="tools">
+    {tools.map((t, k) => (
+      <section id={t.slug} class:list={['tool', { flip: k % 2 === 1 }]} aria-labelledby={`${t.slug}-h`}>
+        <div class="tool-text" data-reveal>
+          <p class="num">{String(k + 1).padStart(2, '0')}</p>
+          <h2 id={`${t.slug}-h`} class="h3">{t.name}</h2>
+          <p class="line">{t.line}</p>
+          <ul>
+            {t.facts.map((f) => <li>{f}</li>)}
+          </ul>
+          {t.android
+            ? <p class="note tiny">In the Android app only. The web preview shows a note instead.</p>
+            : <p class="note tiny"><a href={previewUrl}>Try it in the web preview</a></p>}
+        </div>
+        <div class="tool-shot" data-reveal>
+          <Phone shot={t.shot} alt={t.shotAlt} width={280} eager={k === 0} />
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <section class="soon" aria-labelledby="soon-h">
+    <h2 id="soon-h" class="h3">Coming later</h2>
+    <p class="lede">Chord lists, with the chords of a song detected from the audio, and a player that shows lyrics and chords as the song plays. See the <a href={`${import.meta.env.BASE_URL}roadmap/`}>roadmap</a>.</p>
+  </section>
+</Page>
+
+<script>
+  // Light up the tool you're reading in the jump bar.
+  const bar = document.querySelector<HTMLElement>('[data-jump]');
+  if (bar) {
+    const links = new Map([...bar.querySelectorAll<HTMLAnchorElement>('a')].map((a) => [a.hash.slice(1), a]));
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((a) => a.removeAttribute('aria-current'));
+        const a = links.get(e.target.id);
+        if (a) { a.setAttribute('aria-current', 'true'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      }
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('.tool').forEach((t) => io.observe(t));
+  }
+</script>
+
+<style>
+  /* One row that stays under the header and scrolls sideways if it must. */
+  .jump {
+    position: sticky; top: 72px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(-1 * var(--pad)) clamp(48px, 7vw, 96px); padding: 12px var(--pad);
+    background: linear-gradient(var(--bg) 78%, transparent);
+  }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump a { flex: none; }
+  .jump a[aria-current] { border-color: rgba(195, 202, 255, .6); background: linear-gradient(rgba(52, 70, 240, .22), rgba(52, 70, 240, .22)) var(--bg); color: #fff; }
+  .jump a[aria-current] span { color: var(--accent); }
+  .jump a { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); text-decoration: none; font-size: 15px; color: #d7d8dd; transition: border-color .2s, background-color .2s; }
+  .jump a:hover { border-color: rgba(195, 202, 255, .5); background: linear-gradient(rgba(52, 70, 240, .1), rgba(52, 70, 240, .1)) var(--bg); }
+  .jump span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  .tools { display: grid; gap: clamp(72px, 10vw, 140px); }
+  .tool { display: grid; grid-template-columns: 1fr 320px; gap: clamp(32px, 7vw, 120px); align-items: center; scroll-margin-top: 150px; }
+  .tool.flip { grid-template-columns: 320px 1fr; }
+  .tool.flip .tool-text { order: 2; }
+  .tool-shot { display: grid; justify-items: center; }
+  .num { margin: 0 0 14px; color: var(--accent); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .line { font-size: clamp(18px, 1.8vw, 22px); color: #d7d8dd; margin: 18px 0 22px; max-width: 26em; line-height: 1.4; }
+  .tool ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); max-width: 34em; }
+  .tool li { padding: 14px 0 14px 26px; border-bottom: 1px solid var(--border); color: #c9cad0; position: relative; }
+  .tool li::before { content: ''; position: absolute; left: 2px; top: 23px; width: 12px; height: 1.5px; background: var(--accent); border-radius: 2px; }
+  .note { margin: 18px 0 0; color: var(--muted); }
+  .note a { color: var(--accent); text-underline-offset: 3px; }
+  .soon { margin-top: clamp(90px, 12vw, 160px); padding-top: 48px; border-top: 1px solid var(--border); display: grid; gap: 16px; }
+  .soon a { color: var(--accent); }
+  @media (max-width: 860px) {
+    .tool, .tool.flip { grid-template-columns: 1fr; }
+    .tool.flip .tool-text { order: 0; }
+    .tool-shot :global(.phone) { width: min(72vw, 280px); }
+  }
+</style>

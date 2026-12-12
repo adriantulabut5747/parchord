@@ -1,0 +1,63 @@
+---
+import Page from '../layouts/Page.astro';
+import Phone from '../components/Phone.astro';
+import { previewUrl, apkUrl } from '../data/tools';
+---
+<Page title="Download" page="download" eyebrow="Get parchord" heading="Get parchord." lede="parchord is free on Android. It isn’t on Google Play yet; until it is, there are two ways to try it.">
+  <div class="dl">
+    <div class="ways">
+      <article class="way main" data-reveal>
+        <p class="tag tiny">Quickest</p>
+        <h2 class="h3">Try it in your browser</h2>
+        <p>The same app, running in the browser on your phone or computer. The tuner asks for the microphone; everything except the stem splitter works.</p>
+        <a class="btn btn-main" href={previewUrl}>Open the web preview
+          <span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
+        </a>
+      </article>
+      <article class="way" data-reveal>
+        <p class="tag tiny">For testers</p>
+        <h2 class="h3">Android test build</h2>
+        <p>Every change builds an APK on GitHub. Open the latest run, download <code>parchord-android-apk</code> from its Artifacts (you need to be signed in to GitHub), unzip it and install it. Android will ask you to allow installs from your browser or file manager.</p>
+        <a class="btn" href={apkUrl}>See the builds on GitHub</a>
+      </article>
+      <article class="way soon" data-reveal>
+        <p class="tag tiny">Coming</p>
+        <h2 class="h3">Google Play</h2>
+        <p>parchord will be listed on Google Play after testing on real phones. This page will have the link when it’s live.</p>
+      </article>
+    </div>
+    <aside class="shot" aria-hidden="true"><Phone shot="home" alt="" width={300} eager /></aside>
+  </div>
+  <section class="needs">
+    <h2 class="tiny muted">What you need</h2>
+    <dl>
+      <div><dt>Android</dt><dd>Android 7.0 or newer</dd></div>
+      <div><dt>Storage</dt><dd>A small app, plus 166 MB if you set up the stem splitter</dd></div>
+      <div><dt>Internet</dt><dd>Only for the one-time splitter download</dd></div>
+      <div><dt>Cost</dt><dd>Free, with no account and no ads</dd></div>
+    </dl>
+  </section>
+</Page>
+<style>
+  .dl { display: grid; grid-template-columns: 1fr 320px; gap: clamp(40px, 7vw, 110px); align-items: start; }
+  .ways { display: grid; gap: 16px; }
+  .way { border: 1px solid var(--border); border-radius: 24px; padding: clamp(24px, 3vw, 36px); background: var(--surface); display: grid; gap: 14px; justify-items: start; }
+  .way.main { background: linear-gradient(160deg, rgba(52, 70, 240, .22), rgba(21, 22, 28, .9) 55%); border-color: rgba(195, 202, 255, .28); box-shadow: var(--shadow-2); }
+  .way.soon { background: transparent; border-style: dashed; }
+  .way p { margin: 0; color: #c9cad0; max-width: 36em; }
+  .way .tag { color: var(--accent); letter-spacing: .1em; text-transform: uppercase; }
+  .way code { font-size: .9em; color: var(--text); background: rgba(243,243,241,.08); padding: 2px 6px; border-radius: 6px; }
+  .way .btn { margin-top: 8px; }
+  .shot { position: sticky; top: 110px; }
+  .needs { margin-top: clamp(72px, 9vw, 110px); }
+  .needs h2 { margin: 0 0 14px; letter-spacing: .1em; text-transform: uppercase; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
+  dl div { padding: 18px 18px 0 0; }
+  dt { color: var(--muted); font-size: 14px; }
+  dd { margin: 6px 0 0; font-size: 17px; }
+  @media (max-width: 900px) {
+    .dl { grid-template-columns: 1fr; }
+    .shot { display: none; }
+    dl { grid-template-columns: 1fr 1fr; }
+  }
+</style>

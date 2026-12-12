@@ -1,0 +1,169 @@
+---
+import '../styles/global.css';
+import Mark from '../components/Mark.astro';
+import { previewUrl, repoUrl } from '../data/tools';
+
+interface Props { title?: string; description?: string; page?: string }
+const {
+  title,
+  description = 'parchord is a free guitar app: a tuner, every chord, a metronome, scales, a practice tracker, a looper and a stem splitter. It runs on your phone with no account.',
+  page = '',
+} = Astro.props;
+const base = import.meta.env.BASE_URL;
+const fullTitle = title ? `${title} · parchord` : 'parchord · tune up, then play';
+const nav = [
+  ['features', 'Features'],
+  ['roadmap', 'Roadmap'],
+  ['news', 'News'],
+  ['support', 'Support'],
+];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#1c1d20" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(`${base}og.jpg`, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href={base} aria-label="parchord home">
+          <Mark size={26} />
+          <span>parchord</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          {nav.map(([href, label]) => (
+            <a href={`${base}${href}/`} aria-current={page === href ? 'page' : undefined}>{label}</a>
+          ))}
+        </nav>
+        <a class="btn get" href={`${base}download/`}>Get the app</a>
+        <details class="menu">
+          <summary aria-label="Menu"><span></span><span></span></summary>
+          <div class="menu-sheet">
+            {nav.map(([href, label]) => (
+              <a href={`${base}${href}/`} aria-current={page === href ? 'page' : undefined}>{label}</a>
+            ))}
+            <a href={`${base}download/`}>Get the app</a>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-grid">
+        <div class="foot-brand">
+          <a class="brand" href={base}><Mark size={30} /><span>parchord</span></a>
+          <p class="muted small">A guitar app that runs on your phone. Free, with no account and no ads.</p>
+        </div>
+        <div class="foot-cols">
+          <div>
+            <h2 class="tiny muted">App</h2>
+            <a href={`${base}features/`}>Features</a>
+            <a href={`${base}download/`}>Download</a>
+            <a href={previewUrl}>Web preview</a>
+          </div>
+          <div>
+            <h2 class="tiny muted">About</h2>
+            <a href={`${base}roadmap/`}>Roadmap</a>
+            <a href={`${base}news/`}>News</a>
+            <a href={repoUrl}>Source on GitHub</a>
+          </div>
+          <div>
+            <h2 class="tiny muted">Help</h2>
+            <a href={`${base}support/`}>Support</a>
+            <a href={`${base}privacy/`}>Privacy policy</a>
+            <a href={`${base}terms/`}>Terms of use</a>
+          </div>
+        </div>
+      </div>
+      <div class="wrap foot-base tiny muted">
+        <span>© 2026 parchord</span>
+        <span>Set in Inter Tight. No cookies, no trackers on this site.</span>
+      </div>
+    </footer>
+
+    <script>
+      // Fade sections in as they arrive. Cheap: one observer, no scroll handler.
+      const els = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        }, { rootMargin: '0px 0px -8% 0px' });
+        els.forEach((el) => io.observe(el));
+      } else els.forEach((el) => el.classList.add('in'));
+
+      // Close the phone menu when a link in it is used or Escape is pressed.
+      const menu = document.querySelector<HTMLDetailsElement>('.menu');
+      menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) menu.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) menu.open = false; });
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--text); color: var(--on-accent); padding: 10px 16px; border-radius: 999px; text-decoration: none; }
+  .skip:focus { top: 12px; }
+
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(28, 29, 32, 0.96); border-bottom: 1px solid transparent; }
+  @supports (animation-timeline: scroll()) {
+    .top { animation: top-line linear both; animation-timeline: scroll(); animation-range: 0 80px; }
+    @keyframes top-line { to { border-bottom-color: rgba(243, 243, 241, 0.08); background: rgba(21, 22, 28, 0.94); } }
+  }
+  .top-row { display: flex; align-items: center; gap: var(--s7); height: 72px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 20px; letter-spacing: -0.03em; }
+  .brand :global(svg) { transition: transform .5s var(--ease); }
+  .brand:hover :global(svg) { transform: rotate(-14deg); }
+  .nav { display: flex; gap: 4px; margin-left: auto; }
+  .nav a { padding: 10px 14px; border-radius: 999px; text-decoration: none; color: #c9cad0; font-size: 15px; transition: color .2s, background-color .2s; }
+  .nav a:hover { color: var(--text); background: rgba(243, 243, 241, 0.06); }
+  .nav a[aria-current='page'] { color: var(--text); background: rgba(243, 243, 241, 0.08); }
+  .get { --h: 44px; font-size: 15px; padding-inline: 18px; background: var(--text); color: var(--on-accent); border-color: var(--text); }
+  .get:hover { background: #fff; }
+
+  .menu { display: none; margin-left: auto; position: relative; }
+  .menu summary { list-style: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-content: center; gap: 6px; cursor: pointer; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary span { display: block; width: 18px; height: 1.5px; background: var(--text); transition: transform .3s var(--ease); }
+  .menu[open] summary span:first-child { transform: translateY(3.75px) rotate(45deg); }
+  .menu[open] summary span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+  .menu-sheet { position: absolute; right: 0; top: 58px; width: min(78vw, 300px); padding: 10px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-1); display: grid; }
+  .menu-sheet a { padding: 14px 16px; border-radius: 14px; text-decoration: none; font-size: 18px; }
+  .menu-sheet a:hover, .menu-sheet a[aria-current='page'] { background: rgba(243, 243, 241, 0.06); }
+  .menu-sheet a:last-child { margin-top: 6px; background: var(--text); color: var(--on-accent); text-align: center; border-radius: 999px; }
+  @media (max-width: 900px) {
+    .nav, .get { display: none; }
+    .menu { display: block; }
+  }
+
+  .foot { border-top: 1px solid var(--border); padding: 72px 0 36px; background: var(--night); }
+  .foot-grid { display: grid; grid-template-columns: 1.2fr 2fr; gap: 48px; }
+  .foot-brand p { max-width: 22em; margin-top: 14px; }
+  .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .foot-cols h2 { margin: 0 0 12px; font-weight: 400; letter-spacing: 0.02em; line-height: 1.4; }
+  .foot-cols a { display: block; padding: 7px 0; text-decoration: none; color: #d7d8dd; font-size: 15px; }
+  .foot-cols a:hover { color: var(--accent); }
+  .foot-base { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border); }
+  @media (max-width: 760px) {
+    .foot-grid { grid-template-columns: 1fr; }
+    .foot-cols { grid-template-columns: repeat(2, 1fr); }
+    .foot-cols a { padding: 10px 0; }
+  }
+</style>

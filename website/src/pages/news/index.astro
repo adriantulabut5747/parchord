@@ -1,0 +1,33 @@
+---
+import Page from '../../layouts/Page.astro';
+// YAML turns a bare date into a Date, so bring every date back to YYYY-MM-DD.
+const day = (d: string | Date) => new Date(d).toISOString().slice(0, 10);
+const posts = Object.values(import.meta.glob<{ frontmatter: { title: string; date: string | Date; summary: string }; url: string }>('./*.md', { eager: true }))
+  .map((p) => ({ ...p, frontmatter: { ...p.frontmatter, date: day(p.frontmatter.date) } }))
+  .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
+const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+<Page title="News" page="news" eyebrow="News" heading="Release notes." lede="What changed in parchord, newest first.">
+  <ol class="posts">
+    {posts.map((p) => (
+      <li>
+        <a href={p.url}>
+          <time datetime={p.frontmatter.date} class="tiny">{fmt(p.frontmatter.date)}</time>
+          <span class="t h3">{p.frontmatter.title}</span>
+          <span class="s">{p.frontmatter.summary}</span>
+          <span class="go" aria-hidden="true">Read</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Page>
+<style>
+  .posts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .posts a { display: grid; grid-template-columns: 180px 1fr auto; gap: 8px 32px; padding: 32px 0; border-bottom: 1px solid var(--border); text-decoration: none; align-items: baseline; }
+  time { color: var(--muted); grid-row: span 2; }
+  .s { color: #b9bbc4; grid-column: 2; max-width: 38em; }
+  .go { grid-column: 3; grid-row: 1; color: var(--accent); font-size: 15px; transition: transform .3s var(--ease); }
+  .posts a:hover .t { color: var(--accent); }
+  .posts a:hover .go { transform: translateX(4px); }
+  @media (max-width: 760px) { .posts a { grid-template-columns: 1fr; } time { grid-row: auto; } .s, .go { grid-column: 1; grid-row: auto; } }
+</style>
