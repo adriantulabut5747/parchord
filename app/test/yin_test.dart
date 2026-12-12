@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,39 @@ void main() {
 
     test('drop D low string', () {
       final f = Tunings.dropD.strings.first.frequency();
+      final result = yin.detect(pluck(f))!;
+      expect(centsBetween(result.frequency, f).abs(), lessThan(1.5));
+    });
+
+    // Regressions found by comparing against reference detectors
+    // (tool/tuner_bench_test.dart). Before the fixes, these read low E about
+    // a third of a semitone sharp, missed a soft pluck, and showed mains hum
+    // as a note.
+    test('a noisy low E is not read sharp', () {
+      final f = Tunings.standard.strings.first.frequency();
+      for (var seed = 1; seed <= 8; seed++) {
+        final result = yin.detect(pluck(f, noise: 0.025, seed: seed))!;
+        expect(centsBetween(result.frequency, f).abs(), lessThan(8), reason: 'seed $seed');
+      }
+    });
+
+    test('a soft pluck around -53 dBFS still reads', () {
+      final f = Tunings.standard.strings.first.frequency();
+      final result = yin.detect(pluck(f, gain: 0.012))!;
+      expect(centsBetween(result.frequency, f).abs(), lessThan(1.0));
+    });
+
+    test('60 Hz mains hum is not read as a note', () {
+      final hum = Float32List(2048);
+      for (var i = 0; i < hum.length; i++) {
+        final t = i / 44100;
+        hum[i] = 0.05 * math.sin(2 * math.pi * 60 * t) + 0.02 * math.sin(2 * math.pi * 120 * t + 1);
+      }
+      expect(yin.detect(hum), isNull);
+    });
+
+    test('drop C with A4 at 430 Hz, half a semitone flat, still reads', () {
+      final f = detune(frequencyFromMidi(36, a4: 430), -45);
       final result = yin.detect(pluck(f))!;
       expect(centsBetween(result.frequency, f).abs(), lessThan(1.5));
     });

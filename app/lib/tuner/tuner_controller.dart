@@ -39,6 +39,7 @@ class TunerController extends ChangeNotifier {
     this.bufferSize = 2048,
     this.hopSize = 1024,
     this.inTuneCents = 3,
+    this.minClarity = 0.9,
     this.holdTime = const Duration(milliseconds: 1200),
     this.haptics = true,
     DateTime Function()? clock,
@@ -54,6 +55,11 @@ class TunerController extends ChangeNotifier {
 
   /// Readings this close to the target count as in tune.
   final double inTuneCents;
+
+  /// Analyses less periodic than this are ignored. Clean strings read 0.98
+  /// or more; in a noisy room, readings under 0.9 were often 20 or more
+  /// cents out, so showing nothing for a moment is better.
+  final double minClarity;
 
   /// How long the last note stays on screen after the string goes quiet.
   final Duration holdTime;
@@ -241,7 +247,7 @@ class TunerController extends ChangeNotifier {
   void _analyze() {
     final now = _clock();
     final estimate = _yin.detect(_window);
-    if (estimate == null || estimate.clarity < 0.8) {
+    if (estimate == null || estimate.clarity < minClarity) {
       _recent.clear();
       if (_hearing && (_lastHeard == null || now.difference(_lastHeard!) > holdTime)) {
         _hearing = false;
