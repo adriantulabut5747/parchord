@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:material_ui/material_ui.dart';
 
 import '../tuner/tuner_controller.dart';
+import 'ambient.dart';
 
 /// Hum, parchord's mascot: a drop of blue glass that hums along with your
 /// strings.
@@ -20,22 +21,15 @@ class Hum extends StatefulWidget {
   State<Hum> createState() => _HumState();
 }
 
-class _HumState extends State<Hum> with SingleTickerProviderStateMixin {
-  // 28.8 s is a whole number of both loops: the 3.2 s float and 1.8 s rings.
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 28800),
-  );
+class _HumState extends State<Hum> {
+  // Hum's float, rings and blinks are slow, so a 30-per-second clock looks
+  // the same as every frame and halves the redraws (see AmbientClock).
+  final _clock = AmbientClock();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (still) {
-      _clock.stop();
-    } else if (!_clock.isAnimating) {
-      _clock.repeat();
-    }
+    _clock.run(AmbientClock.shouldRun(context));
   }
 
   @override
@@ -61,10 +55,10 @@ class _HumState extends State<Hum> with SingleTickerProviderStateMixin {
           tween: HumShapeTween(end: HumShape.of(widget.mood)),
           duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic,
-          builder: (context, shape, _) => AnimatedBuilder(
-            animation: _clock,
-            builder: (context, _) => CustomPaint(
-              painter: HumPainter(shape: shape, seconds: _clock.value * 28.8),
+          builder: (context, shape, _) => ValueListenableBuilder<double>(
+            valueListenable: _clock.seconds,
+            builder: (context, seconds, _) => CustomPaint(
+              painter: HumPainter(shape: shape, seconds: seconds),
             ),
           ),
         ),

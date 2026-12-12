@@ -28,6 +28,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
   late final Ticker _ticker = createTicker(_tick);
   final _turn = ValueNotifier<double>(0);
   final _breath = ValueNotifier<double>(0);
+  final _record = RecordCaches();
   Duration _last = Duration.zero;
   double _speed = 0; // turns a second; eases up to 33⅓ rpm and back down
   int _shownSecond = -1;
@@ -77,6 +78,7 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
   void dispose() {
     log.removeListener(_changed);
     _ticker.dispose();
+    _record.dispose();
     _turn.dispose();
     _breath.dispose();
     super.dispose();
@@ -104,9 +106,10 @@ class _PracticeScreenState extends State<PracticeScreen> with SingleTickerProvid
                 child: CustomPaint(
                   painter: PracticeRecordPainter(
                     progress: log.todayProgress,
-                    turn: _turn.value,
-                    glow: _breath.value,
-                    repaint: Listenable.merge([_turn, _breath]),
+                    turn: _turn,
+                    glow: _breath,
+                    caches: _record,
+                    pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
                   ),
                 ),
               ),

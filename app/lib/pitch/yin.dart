@@ -66,38 +66,41 @@ class Yin {
     final rms = math.sqrt(sumSquares / bufferSize);
     if (rms < silenceRms) return null;
 
-    // Step 2: difference function.
+    // Steps 2 to 4, worked out together one lag at a time: the difference
+    // function, its cumulative mean normalized form, and the first dip under
+    // the threshold walked down to its minimum. Stopping as soon as the dip
+    // is found gives the same answer as filling the whole table first, but a
+    // high string's short period means most lags are never computed, which
+    // matters on the web where this runs on the same thread as drawing.
     final diff = _diff;
     final w = _window;
-    diff[0] = 0;
-    for (var tau = 1; tau <= _tauMax; tau++) {
+    diff[0] = 1;
+    var running = 0.0;
+    var tauEstimate = -1;
+    double lagAt(int tau) {
       var sum = 0.0;
       for (var j = 0; j < w; j++) {
         final d = buffer[j] - buffer[j + tau];
         sum += d * d;
       }
-      diff[tau] = sum;
+      running += sum;
+      final v = running == 0 ? 1.0 : sum * tau / running;
+      diff[tau] = v;
+      return v;
     }
 
-    // Step 3: cumulative mean normalized difference.
-    diff[0] = 1;
-    var running = 0.0;
     for (var tau = 1; tau <= _tauMax; tau++) {
-      running += diff[tau];
-      diff[tau] = running == 0 ? 1 : diff[tau] * tau / running;
-    }
-
-    // Step 4: first dip under the threshold, then walk down to its minimum.
-    var tauEstimate = -1;
-    for (var tau = _tauMin; tau <= _tauMax; tau++) {
-      if (diff[tau] < threshold) {
-        while (tau + 1 <= _tauMax && diff[tau + 1] < diff[tau]) {
+      final v = lagAt(tau);
+      if (tau >= _tauMin && v < threshold) {
+        while (tau + 1 <= _tauMax && lagAt(tau + 1) < diff[tau]) {
           tau++;
         }
         tauEstimate = tau;
         break;
       }
     }
+    // The walk above always computed one lag past the dip (or stopped at the
+    // last lag), which is all the interpolation below reads.
     if (tauEstimate < 0) return null;
 
     // Step 5: parabolic interpolation around the dip.

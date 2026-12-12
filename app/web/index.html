@@ -43,7 +43,32 @@
 
   <meta name="theme-color" content="#1C1D20">
   <title>parchord</title>
-  <style>html, body { background: #1C1D20; margin: 0; }</style>
+  <style>
+    html, body { background: #1C1D20; margin: 0; }
+    /* A quiet moon while the app loads, so the first second isn't a blank
+       screen. It goes as soon as Flutter paints its first frame. */
+    #boot {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      transition: opacity .35s ease;
+    }
+    #boot i {
+      width: 64px; height: 64px; border-radius: 50%;
+      background:
+        radial-gradient(circle, #1C1D20 0 6%, #C3CAFF 7% 22%, transparent 23%),
+        repeating-radial-gradient(circle, transparent 0 2px, rgba(0, 0, 0, .18) 2px 3px),
+        conic-gradient(#25262B, #3A3B44 12%, #25262B 25%, #25262B 50%, #3A3B44 62%, #25262B 75%);
+      box-shadow: 0 0 40px rgba(195, 202, 255, .14);
+      animation: boot-spin 3s linear infinite, boot-in .6s ease both;
+    }
+    #boot.gone { opacity: 0; pointer-events: none; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @keyframes boot-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
+  </style>
+  <!-- Start fetching the app and the drawing engine right away, alongside
+       the loader, instead of one after the other. -->
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -55,6 +80,15 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <div id="boot" aria-hidden="true"><i></i></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var b = document.getElementById('boot');
+      if (!b) return;
+      b.classList.add('gone');
+      setTimeout(function () { b.remove(); }, 400);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ import '../widgets/chrome.dart';
 import '../widgets/play_button.dart';
 import '../widgets/hum.dart';
 import '../widgets/pendulum.dart';
+import '../widgets/still_cache.dart';
 
 /// The metronome: a wooden pyramid metronome whose arm swings on the beat,
 /// the tempo with its Italian name, the beats of the bar, and tap tempo.
@@ -349,7 +350,17 @@ class _Pendulum extends StatelessWidget {
           child: SizedBox(
             height: height,
             width: height * 0.82,
-            child: RepaintBoundary(child: CustomPaint(painter: _LivePendulum(m, arm, flash, beat))),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _LivePendulum(
+                  m,
+                  arm,
+                  flash,
+                  beat,
+                  MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -359,8 +370,14 @@ class _Pendulum extends StatelessWidget {
 
 /// Reads the live values each frame without rebuilding the widget tree.
 class _LivePendulum extends CustomPainter {
-  _LivePendulum(this.m, this.arm, this.flash, this.beat)
+  _LivePendulum(this.m, this.arm, this.flash, this.beat, this.pixelRatio)
     : super(repaint: Listenable.merge([arm, flash, beat]));
+
+  /// The wooden case, kept between frames. One metronome is on screen at a
+  /// time, so one cache will do.
+  static final _caseCache = StillCache();
+
+  final double pixelRatio;
 
   final Metronome m;
   final ValueNotifier<double> arm;
@@ -371,6 +388,8 @@ class _LivePendulum extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final b = beat.value;
     PendulumPainter(
+      cache: _caseCache,
+      pixelRatio: pixelRatio,
       bpm: m.bpm.toDouble(),
       angle: arm.value,
       flash: b < 0 || m.levels[b % m.beats] == BeatLevel.silent ? 0 : flash.value,
