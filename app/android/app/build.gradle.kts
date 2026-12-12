@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Runs the splitter's model (HT-Demucs, MIT) on the phone.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+}

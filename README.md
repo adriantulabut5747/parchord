@@ -2,7 +2,7 @@
 
 All your music essentials in one app. parchord starts as a guitar tuner and grows into a full practice toolkit: stem splitting, chord lists, and a player that shows lyrics and chords.
 
-Status: the tuner, the chord library, the metronome, tunings and capo, scales and progressions, the practice tracker, and the recorder and looper are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
+Status: the tuner, the chord library, the metronome, tunings and capo, scales and progressions, the practice tracker, the recorder and looper, and the stem splitter (Android app only) are built and need testing on real phones. The Flutter app is in `app/` (see `app/README.md`).
 
 ## Product roadmap
 
@@ -15,17 +15,17 @@ Status: the tuner, the chord library, the metronome, tunings and capo, scales an
 | 1 (v1) | Scales and chord progressions | Nine scales in every key on a full neck, with the box you practise in lit and played up and down; eleven common progressions in any key, strummed round and round in time with the chord shapes changing as they play. Opened from Home. Built. |
 | 1 (v1) | Practice tracker | A session timer shown as a record that turns while you play, a ring that fills toward a daily goal, streaks (a day counts after five minutes), this week as level meters and the last twelve weeks as a grid, with Hum cheering you on. Kept in a small file on the phone; nothing leaves it. Built. |
 | 1 | Recorder and looper | A recorder with a live waveform, a level meter and a list of takes you can play, loop and delete (with undo), saved as WAV files on the phone. A looper drawn as a stomp pedal: stomp to record, stomp to close the loop, stomp again to stack layers, with a ring of lights showing where you are in the loop, undo, and a timing setting to line layers up on your phone. Takes made in the web preview are kept only until the page reloads. Built. |
-| 2 | Stem splitter | Splits a song into drums, bass, vocals, guitar and other parts |
+| 2 | Stem splitter | Splits a song from your phone into drums, bass, vocals and guitar with everything else, on the phone with the open HT-Demucs model (a one-time 166 MB download in the app). Then a mixer with the four parts drawn as lanes, a fader, mute and solo for each, a loop and one-tap play-along without any part. Android app only; songs are never uploaded. Built. |
 | 3 | Chord lists | Shows the chords of a song, detected from audio or taken from a chord library |
 | 4 | Player with lyrics and chords | Plays a song with synced lyrics and chords on screen |
 
-Everything in phase 1 runs on the phone, needs no account and costs nothing to run.
+Everything in phases 1 and 2 runs on the phone, needs no account and costs nothing to run.
 
 ## Proposed stack (proposal, not decided)
 
 - **App:** Flutter (Dart). **Android first** (decided Dec 11, 2026); iOS later from the same codebase, with web or desktop if wanted.
 - **Audio input:** `flutter_audio_capture` or `record` to stream raw microphone samples.
-- **Backend (from phase 2):** a small Python service for heavy audio work, since stem splitting is too heavy for most phones.
+- **Backend:** none so far. Stem splitting runs on the phone (decided Dec 12, 2026); a backend may come with chord detection in phase 3.
 - **Website:** a full website (decided Dec 11, 2026), built with Astro and Tailwind CSS. See below.
 
 ## Pricing
@@ -153,9 +153,16 @@ A tuner has to react within a few milliseconds and work offline, so sending audi
 
 ## Phase 2: stem splitter
 
-- Use an open-source source separation model such as Demucs on the backend. Its six-stem variant separates drums, bass, vocals, guitar, piano and other.
-- **Limit to know:** current models don't reliably separate lead guitar from rhythm guitar. Both usually land in one guitar stem. Splitting them is a research problem, so the plan treats it as a stretch goal.
-- Songs are uploaded, processed on a server with a GPU, and the stems sent back. This brings server costs, so with a free app it needs usage limits, or pricing revisited before launch.
+Built, in the Android app only (decided Dec 12, 2026: the splitter runs on the phone, with no server or API, and works offline once set up). The plan and the options compared are in the "Parchord stem splitter plan" doc.
+
+- **Model:** HT-Demucs (Meta, MIT licence) as one ONNX file with fp16 weights from Hugging Face (`StemSplitio/htdemucs-onnx`), 166 MB. Training our own model from scratch would need thousands of hours of separated multitracks and weeks of GPU time, so the app uses this open model.
+- **Delivery:** downloaded once inside the app when you ask, resumed if it stops, and checked against its SHA-256 before use. It isn't bundled, so the app stays small. It can be removed from the splitter screen. The app's only use of the internet permission is this download.
+- **Splitting:** `SplitEngine.kt` decodes the song with Android's MediaCodec (MP3, M4A, WAV, FLAC and more, up to 10 minutes), resamples to 44.1 kHz and runs the model with ONNX Runtime Android in 7.8 s chunks that overlap by a quarter and cross-fade, the same way as the model's reference code. It runs in a foreground service with a progress notification, so it keeps going if you leave the app. Each part is saved as a 16-bit WAV in the app's own storage (about 40 MB per part for a 4-minute song), with an outline of each part for drawing.
+- **Quality:** checked in CI (`.github/workflows/splitter-model.yml`) on MUSDB18 test excerpts: median SDR drums 9.3 dB, bass 7.6, guitar and other 4.9, vocals 8.7, the same as the reference code.
+- **Parts:** four, drums, bass, vocals and "guitar and more". The six-part model with a guitar stem is weaker on guitar and far slower, so it isn't used yet. Current models don't separate lead from rhythm guitar.
+- **Mixer:** `StemPlayer.kt` mixes the four WAVs live through one `AudioTrack`, with a level per part, so faders, mute, solo and loops change the sound at once.
+- **Needs a real phone to judge:** how long a split takes and how hot and how much memory it uses on a cheap phone (expected several minutes for a 4-minute song), the notification and background run on each Android version, and how the parts sound.
+- The web preview shows a note that the splitter is in the Android app only.
 
 ## Chord library (built)
 

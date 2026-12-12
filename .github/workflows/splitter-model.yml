@@ -1,0 +1,45 @@
+name: Splitter model check
+
+# Downloads the HT-Demucs ONNX model (MIT) from the same address the app uses,
+# checks its checksum, and runs it with the same chunking as the app's engine.
+# Read-only: it publishes nothing.
+
+on:
+  push:
+    paths:
+      - "tools/splitter/**"
+      - ".github/workflows/splitter-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MODEL_URL: https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx
+  INFER_URL: https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/infer.py
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install onnxruntime numpy soundfile musdb
+      - name: Download model
+        run: |
+          mkdir -p model
+          curl -fsSL -o model/htdemucs.onnx "$MODEL_URL"
+          curl -fsSL -o model/infer.py "$INFER_URL" || true
+          ls -l model
+          sha256sum model/htdemucs.onnx
+          curl -sSI "$MODEL_URL" | grep -iE "^x-repo-commit|^location" || true
+      - name: Show the reference code
+        run: cat model/infer.py || true
+      - name: Check the model
+        run: python tools/splitter/check_model.py model/htdemucs.onnx
+      - name: Score on real music (MUSDB18 excerpts)
+        run: python tools/splitter/musdb_check.py model/htdemucs.onnx

@@ -13,6 +13,10 @@ import 'practice/practice_log.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progressions_screen.dart';
 import 'screens/scales_screen.dart';
+import 'screens/splitter_screen.dart';
+import 'splitter/splitter_controller.dart';
+import 'splitter/splitter_engine.dart';
+import 'splitter/splitter_factory.dart';
 import 'screens/tuner_screen.dart';
 import 'recorder/looper.dart';
 import 'recorder/recorder.dart';
@@ -28,7 +32,15 @@ import 'widgets/scene.dart';
 const appVersion = '1.0.0';
 
 class ParchordApp extends StatelessWidget {
-  const ParchordApp({super.key, this.source, this.speaker, this.store, this.now});
+  const ParchordApp({
+    super.key,
+    this.source,
+    this.speaker,
+    this.store,
+    this.now,
+    this.splitter,
+    this.splitterAppOnly = false,
+  });
 
   /// The microphone; tests pass a fake.
   final SampleSource? source;
@@ -40,8 +52,17 @@ class ParchordApp extends StatelessWidget {
   final Store? store;
   final DateTime? now;
 
+  /// The splitter; tests pass a fake. Null means the platform's own, which
+  /// the web preview doesn't have.
+  final SplitterEngine? splitter;
+
+  /// Shows the web preview's splitter note even where a splitter exists, for
+  /// tests and screenshots.
+  final bool splitterAppOnly;
+
   @override
   Widget build(BuildContext context) {
+    final engine = splitterAppOnly ? null : (splitter ?? createSplitter());
     return MaterialApp(
       title: 'parchord',
       debugShowCheckedModeBanner: false,
@@ -50,6 +71,7 @@ class ParchordApp extends StatelessWidget {
         source: source ?? createMic(),
         speaker: speaker ?? createSpeaker(),
         store: store ?? createStore(),
+        splitter: engine,
         now: now,
       ),
     );
@@ -63,12 +85,16 @@ class Shell extends StatefulWidget {
     required this.source,
     required this.speaker,
     required this.store,
+    this.splitter,
     this.now,
   });
 
   final SampleSource source;
   final Speaker speaker;
   final Store store;
+
+  /// Null on the web preview.
+  final SplitterEngine? splitter;
   final DateTime? now;
 
   @override
@@ -93,6 +119,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     clock: widget.now == null ? null : () => widget.now!,
   );
   late final Looper _looper = Looper(source: widget.source, speaker: widget.speaker);
+  // Made the first time the splitter opens, then kept, so a split carries on
+  // while you use the rest of the app.
+  SplitterController? _splitter;
   int _tab = 0;
   bool _foreground = true;
 
@@ -113,6 +142,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _practice.dispose();
     _recorder.dispose();
     _looper.dispose();
+    _splitter?.dispose();
     super.dispose();
   }
 
@@ -167,6 +197,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           _metronome.stop();
           Navigator.of(context).push(ToolPage.route('Looper', LooperScreen(looper: _looper)));
         },
+        onSplitter: () {
+          _metronome.stop();
+          final engine = widget.splitter;
+          if (engine != null && _splitter == null) {
+            _splitter = SplitterController(engine: engine)..init();
+          }
+          Navigator.of(context)
+              .push(ToolPage.route('Splitter', SplitterScreen(controller: _splitter)));
+        },
+        splitterAppOnly: widget.splitter == null,
         now: widget.now,
       ),
       1 => TunerScreen(controller: _tuner),

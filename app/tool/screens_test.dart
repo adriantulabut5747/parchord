@@ -15,6 +15,7 @@ import 'package:parchord/practice/practice_log.dart';
 import 'package:parchord/recorder/wav.dart';
 import 'package:parchord/storage/store.dart';
 import 'package:parchord/audio/speaker.dart';
+import 'package:parchord/splitter/splitter_engine.dart';
 
 import '../test/fake_mic.dart';
 import '../test/signals.dart';
@@ -32,6 +33,52 @@ const _out = '../../../shots';
 
 typedef Scene = Future<void> Function(WidgetTester t, FakeMic mic);
 
+/// The splitter each scene sees; splitter scenes set it up by name.
+late FakeSplitterEngine splitter;
+
+extension _Let<T> on T {
+  R let<R>(R Function(T) f) => f(this);
+}
+
+FakeSplitterEngine _splitterFor(String name) {
+  // A made-up outline: drums steady after a quiet intro, bass with them,
+  // guitar all the way, vocals in verses and choruses with gaps between.
+  List<List<double>> peaks(int seed) {
+    final r = math.Random(seed);
+    double n(double base) => (base + r.nextDouble() * 0.18).clamp(0.0, 1.0);
+    return [for (var i = 0; i < 240; i++) i < 24 ? 0.02 : n(i.isEven ? 0.62 : 0.5)].let(
+      (drums) => [
+        drums,
+        [for (var i = 0; i < 240; i++) i < 24 ? 0.01 : n(0.34 + 0.1 * math.sin(i / 6))],
+        [for (var i = 0; i < 240; i++) n(0.3 + 0.18 * math.sin(i / 17).abs())],
+        [
+          for (var i = 0; i < 240; i++)
+            (i < 30 || (i > 100 && i < 118) || i > 214) ? 0.01 : n(0.42 + 0.2 * math.sin(i / 9)),
+        ],
+      ],
+    );
+  }
+
+  SplitSong song(String id, String title, double seconds, int mb, int day) => SplitSong(
+    id: id,
+    title: title,
+    seconds: seconds,
+    created: DateTime(2026, 12, day),
+    bytes: mb * 1000000,
+    peaks: peaks(day),
+  );
+  final songs = [
+    song('a', 'Wonderwall', 258, 182, 12),
+    song('b', 'Blackbird', 141, 99, 11),
+    song('c', 'Hotel California, live at the Forum', 410, 289, 10),
+  ];
+  if (name.startsWith('splitter-setup') || name.startsWith('splitter-downloading')) {
+    return FakeSplitterEngine();
+  }
+  if (name.startsWith('splitter-first')) return FakeSplitterEngine(modelReady: true);
+  return FakeSplitterEngine(modelReady: true, songs: songs);
+}
+
 final sizes = <String, Size>{
   'phone': const Size(390, 844),
   'small': const Size(360, 640),
@@ -45,12 +92,15 @@ Future<void> shoot(WidgetTester tester, String name, Size size, Scene scene) asy
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
   final mic = FakeMic();
+  splitter = _splitterFor(name);
   await tester.pumpWidget(
     ParchordApp(
       source: mic,
       speaker: SilentSpeaker(),
       store: _practiceStore(running: name.startsWith('practice-running')),
       now: DateTime(2026, 12, 11, 21),
+      splitter: splitter,
+      splitterAppOnly: name.startsWith('splitter-web'),
     ),
   );
   await tester.pump(const Duration(milliseconds: 600));
@@ -258,6 +308,49 @@ final scenes = <String, Scene>{
     await tap(t, find.bySemanticsLabel('Record a layer'), ms: 100);
     await feed(t, mic, 22);
   },
+  'splitter-web': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+  },
+  'splitter-setup': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+  },
+  'splitter-downloading': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+    await tap(t, find.bySemanticsLabel('Get the model'), ms: 50);
+    splitter.send({'type': 'model', 'received': 61000000, 'total': 165612636});
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  },
+  'splitter-first': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+  },
+  'splitter-songs': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+  },
+  'splitter-splitting': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+    splitter.nextPick = const PickedSong(path: '/cache/song.mp3', title: 'Under the Bridge');
+    await tap(t, find.bySemanticsLabel('Pick a song'), ms: 50);
+    splitter.send({'type': 'progress', 'id': 'd', 'progress': 0.37, 'stage': 'splitting'});
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  },
+  'splitter-mixer': (t, mic) async {
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Splitter\.')), ms: 900);
+    await tap(t, find.bySemanticsLabel(RegExp(r'^Open Wonderwall')), ms: 600);
+    await tap(t, find.bySemanticsLabel('Play along without Guitar & more'), ms: 100);
+    await tap(t, find.bySemanticsLabel('Forward 5 seconds'), ms: 0);
+    for (var i = 0; i < 9; i++) {
+      await tap(t, find.bySemanticsLabel('Forward 5 seconds'), ms: 0);
+    }
+    await tap(t, find.bySemanticsLabel('Loop from here'), ms: 0);
+    for (var i = 0; i < 4; i++) {
+      await tap(t, find.bySemanticsLabel('Forward 5 seconds'), ms: 0);
+    }
+    await tap(t, find.text("Tap at the loop's end"), ms: 300);
+  },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
   'find': (t, mic) async {
     await tap(t, find.bySemanticsLabel('Chords'));
@@ -296,6 +389,8 @@ void main() {
             'practice',
             'recorder',
             'looper',
+            'splitter-songs',
+            'splitter-mixer',
           }.contains(e.key)) {
         continue;
       }
