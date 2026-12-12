@@ -1,8 +1,8 @@
 ---
 // Inner pages: a heading block over the page's own content.
 import Base from './Base.astro';
-interface Props { title: string; eyebrow?: string; heading?: string; lede?: string; description?: string; page?: string; prose?: boolean; updated?: string }
-const { title, eyebrow, heading, lede, description, page, prose = false, updated } = Astro.props;
+interface Props { title: string; eyebrow?: string; heading?: string; lede?: string; description?: string; page?: string; prose?: boolean; updated?: string; toc?: { slug: string; text: string }[] }
+const { title, eyebrow, heading, lede, description, page, prose = false, updated, toc = [] } = Astro.props;
 ---
 <Base title={title} description={description ?? lede} page={page}>
   <header class="page-head">
@@ -13,16 +13,49 @@ const { title, eyebrow, heading, lede, description, page, prose = false, updated
       {updated && <p class="tiny muted">Last updated {updated}</p>}
     </div>
   </header>
-  <div class:list={['wrap', 'page-body', { prose }]}>
-    <slot />
-  </div>
+  {toc.length > 2 ? (
+    <div class="wrap page-body with-toc">
+      <div class="prose"><slot /></div>
+      <nav class="toc" aria-label="On this page" data-toc>
+        <p class="toc-h">On this page</p>
+        <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+      </nav>
+    </div>
+  ) : (
+    <div class:list={['wrap', 'page-body', { prose }]}>
+      <slot />
+    </div>
+  )}
 </Base>
+<script>
+  // Mark the section you're reading in the contents list.
+  const toc = document.querySelector<HTMLElement>('[data-toc]');
+  if (toc) {
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a')];
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((a) => a.toggleAttribute('aria-current', a.hash === `#${e.target.id}`));
+      }
+    }, { rootMargin: '0px 0px -70% 0px' });
+    links.forEach((a) => { const h = document.getElementById(a.hash.slice(1)); if (h) io.observe(h); });
+  }
+</script>
 <style>
-  .page-head { padding: clamp(56px, 9vw, 120px) 0 clamp(36px, 5vw, 60px);
+  .page-head { padding: clamp(40px, 6vw, 84px) 0 clamp(32px, 4vw, 52px);
     background: radial-gradient(50% 120% at 85% 0%, rgba(52, 70, 240, .2), transparent 70%); }
   .page-head .wrap { display: grid; gap: 20px; justify-items: start; }
   .page-head .lede { margin: 0; }
   .page-head .tiny { margin: 0; }
   .page-body { padding-bottom: clamp(90px, 12vw, 160px); }
+  .with-toc { display: grid; grid-template-columns: minmax(0, 680px) 230px; justify-content: space-between; gap: 48px; align-items: start; }
+  .toc { position: sticky; top: 110px; padding-left: 20px; border-left: 1px solid var(--border); }
+  .toc-h { margin: 0 0 12px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .toc a { display: block; padding: 6px 0; font-size: 14px; color: #a7a9b0; text-decoration: none; position: relative; transition: color .2s; }
+  .toc a:hover { color: var(--text); }
+  .toc a[aria-current] { color: var(--text); }
+  .toc a[aria-current]::before { content: ''; position: absolute; left: -21px; top: 6px; bottom: 6px; width: 2px; background: var(--accent); border-radius: 2px; }
+  @media (max-width: 960px) { .with-toc { grid-template-columns: 1fr; } .toc { display: none; } }
   .page-body.prose { width: min(100% - var(--pad) * 2, 680px); margin-left: max(var(--pad), calc((100% - var(--wrap)) / 2)); }
 </style>

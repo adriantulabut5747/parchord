@@ -1,7 +1,8 @@
 ---
 import Page from './Page.astro';
-const { frontmatter } = Astro.props;
+const { frontmatter, headings = [] } = Astro.props;
+const toc = headings.filter((h: { depth: number }) => h.depth === 2);
 ---
-<Page title={frontmatter.title} eyebrow={frontmatter.eyebrow} heading={frontmatter.heading} lede={frontmatter.lede} page={frontmatter.page} updated={frontmatter.updated} prose>
+<Page title={frontmatter.title} eyebrow={frontmatter.eyebrow} heading={frontmatter.heading} lede={frontmatter.lede} page={frontmatter.page} updated={frontmatter.updated} prose toc={toc}>
   <slot />
 </Page>
