@@ -116,12 +116,14 @@ const base = import.meta.env.BASE_URL;
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
     .stage { display: none; }
-    .row { grid-template-columns: 40px 1fr 74px; align-items: center; padding: 22px 0; }
+    .row { grid-template-columns: 1fr 74px; column-gap: 18px; row-gap: 6px; align-items: center; padding: 22px 0; }
+    .body { grid-column: 1; grid-row: 2; }
+    .thumb { grid-column: 2; grid-row: 1 / span 2; }
     .row.on { padding-left: 0; }
     .row::before { display: none; }
     .name { color: var(--text); }
     .line { font-size: 15px; color: #b9bbc4; }
-    .num { color: var(--accent); align-self: start; padding-top: 6px; }
+    .num { color: var(--accent); grid-column: 1; grid-row: 1; font-size: 13px; }
     .thumb { display: block; width: 74px; height: auto; border-radius: 12px; box-shadow: 0 12px 30px -12px #000; border: 1px solid var(--border); }
   }
 </style>
