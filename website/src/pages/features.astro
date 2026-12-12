@@ -63,14 +63,14 @@ import { tools, previewUrl } from '../data/tools';
   .jump {
     position: sticky; top: 72px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
     margin: 0 calc(-1 * var(--pad)) clamp(48px, 7vw, 96px); padding: 12px var(--pad);
-    background: linear-gradient(var(--bg) 70%, transparent);
+    background: linear-gradient(var(--bg) 78%, transparent);
   }
   .jump::-webkit-scrollbar { display: none; }
   .jump a { flex: none; }
-  .jump a[aria-current] { border-color: rgba(195, 202, 255, .6); background: rgba(52, 70, 240, .18); color: #fff; }
+  .jump a[aria-current] { border-color: rgba(195, 202, 255, .6); background: linear-gradient(rgba(52, 70, 240, .22), rgba(52, 70, 240, .22)) var(--bg); color: #fff; }
   .jump a[aria-current] span { color: var(--accent); }
-  .jump a { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); text-decoration: none; font-size: 15px; color: #d7d8dd; transition: border-color .2s, background-color .2s; }
-  .jump a:hover { border-color: rgba(195, 202, 255, .5); background: rgba(52, 70, 240, .1); }
+  .jump a { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); text-decoration: none; font-size: 15px; color: #d7d8dd; transition: border-color .2s, background-color .2s; }
+  .jump a:hover { border-color: rgba(195, 202, 255, .5); background: linear-gradient(rgba(52, 70, 240, .1), rgba(52, 70, 240, .1)) var(--bg); }
   .jump span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
   .tools { display: grid; gap: clamp(72px, 10vw, 140px); }

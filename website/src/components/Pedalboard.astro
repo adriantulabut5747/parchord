@@ -99,6 +99,9 @@ const phases = [
   .ph { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 400; opacity: .8; }
   .what { font-size: 13px; line-height: 1.4; opacity: .9; margin: 10px 0 0; }
   .state { margin: 8px 0 12px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+  /* With descriptions of different lengths, keep the state labels and switches on one line. */
+  .detailed .state { margin-top: auto; padding-top: 10px; }
+  .detailed .switch { margin-top: 0; }
   .switch {
     margin-top: auto; width: 44%; aspect-ratio: 1; min-width: 48px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
     /* Chrome footswitch on a dark threaded ring. */
