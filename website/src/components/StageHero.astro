@@ -59,9 +59,15 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
         {[86, 80, 74, 69, 63, 58, 52, 47, 41].map((r) => <circle r={r} />)}
       </g>
       <path d="M-70-48A86 86 0 0 1 10-85" fill="none" stroke="#c3caff" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" />
-      <circle r="31" fill="url(#label)" />
-      <circle r="31" fill="none" stroke="#c3caff" stroke-opacity=".5" />
-      <circle r="3.4" fill="#0b0c10" />
+      <!-- Only the label turns, about its own centre; the light on the grooves stays put. -->
+      <g class="label">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite" />
+        <circle r="31" fill="url(#label)" />
+        <circle r="31" fill="none" stroke="#c3caff" stroke-opacity=".5" />
+        <path d="M-17-15A23 23 0 0 1 9-21" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="12" cy="11" r="2.2" fill="#fff" fill-opacity=".45" />
+        <circle r="3.4" fill="#0b0c10" />
+      </g>
     </g>
     <g fill="#16171d">
       {back.map((b) => (
@@ -126,7 +132,17 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
 <script>
   import { mountStrings } from '../scripts/strings';
   const hero = document.querySelector<HTMLElement>('[data-hero]');
-  if (hero) mountStrings(hero);
+  if (hero) {
+    mountStrings(hero);
+    // The record label turns with SVG animation: hold it still for reduced motion,
+    // and while the hero is off screen.
+    const scene = hero.querySelector<SVGSVGElement>('.scene');
+    if (scene) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (still) scene.pauseAnimations();
+      else new IntersectionObserver(([e]) => (e.isIntersecting ? scene.unpauseAnimations() : scene.pauseAnimations())).observe(hero);
+    }
+  }
 </script>
 
 <style>
@@ -139,8 +155,6 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
   /* Let the night fade into the page instead of stopping at a hard edge. */
   .hero::after { content: ''; position: absolute; inset: auto 0 0; height: 120px; z-index: -1; pointer-events: none; background: linear-gradient(transparent, var(--bg)); }
-  .moon { animation: spin 90s linear infinite; transform-box: fill-box; transform-origin: center; }
-  @keyframes spin { to { rotate: 360deg; } }
 
   .hero-copy { align-self: center; padding-block: clamp(24px, 5vh, 80px) 8px; position: relative; z-index: 2; }
   .hero-copy .eyebrow { margin: 0 0 clamp(16px, 2.6vh, 26px); }
@@ -194,5 +208,4 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
     .hero-foot { flex-direction: row; align-items: center; }
     .hint { font-size: 13px; }
   }
-  @media (prefers-reduced-motion: reduce) { .moon { animation: none; } }
 </style>
