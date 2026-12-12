@@ -38,8 +38,8 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
   <div class="sup">
     <div class="faq">
       {groups.map((g) => (
-        <section aria-labelledby={`g-${g.title}`}>
-          <h2 id={`g-${g.title}`} class="tiny muted">{g.title}</h2>
+        <section aria-labelledby={`g-${g.title.toLowerCase().replace(/\W+/g, "-")}`}>
+          <h2 id={`g-${g.title.toLowerCase().replace(/\W+/g, "-")}`} class="tiny muted">{g.title}</h2>
           {g.items.map((it) => (
             <details>
               <summary>{it.q}<span class="pm" aria-hidden="true"></span></summary>

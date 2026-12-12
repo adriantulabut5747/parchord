@@ -3,7 +3,7 @@ layout: ../../layouts/Markdown.astro
 title: Eight tools built, now testing on phones
 eyebrow: News · December 12, 2026
 heading: Eight tools built. Now for real phones.
-lede: parchord started as a tuner on December 11. Two days later the whole first toolkit and the stem splitter are built.
+lede: parchord started as a tuner. Now the whole first toolkit and the stem splitter are built.
 date: 2026-12-12
 summary: The tuner, chords, metronome, tunings and capo, scales, practice tracker, recorder and looper, and an on-phone stem splitter.
 ---

@@ -1,6 +1,9 @@
 ---
 import Page from '../../layouts/Page.astro';
-const posts = Object.values(import.meta.glob<{ frontmatter: { title: string; date: string; summary: string }; url: string }>('./*.md', { eager: true }))
+// YAML turns a bare date into a Date, so bring every date back to YYYY-MM-DD.
+const day = (d: string | Date) => new Date(d).toISOString().slice(0, 10);
+const posts = Object.values(import.meta.glob<{ frontmatter: { title: string; date: string | Date; summary: string }; url: string }>('./*.md', { eager: true }))
+  .map((p) => ({ ...p, frontmatter: { ...p.frontmatter, date: day(p.frontmatter.date) } }))
   .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date));
 const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 ---

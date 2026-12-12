@@ -50,6 +50,7 @@ for (const f of files) {
     if (!/\salt(=|[\s>])/.test(m[0])) problems.push(`${rel}: an image has no alt attribute`);
   }
   if (!/<title>[^<]+<\/title>/.test(html)) problems.push(`${rel}: no title`);
+  if (/>[^<]*\b(Invalid Date|undefined|NaN)\b/.test(html)) problems.push(`${rel}: shows a broken value (Invalid Date, undefined or NaN)`);
 }
 
 for (const page of ['index.html', 'privacy/index.html', 'terms/index.html', 'support/index.html', 'download/index.html']) {
