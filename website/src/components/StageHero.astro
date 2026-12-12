@@ -186,7 +186,8 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
 
   @media (max-width: 760px) {
     .hero { min-height: 0; }
-    .hero-copy { padding-top: 28px; padding-bottom: 28px; align-self: start; }
+    .hero-copy { padding-top: 28px; padding-bottom: 48px; align-self: start; }
+    .moon, .moon-glow { display: none; }
     .string-area { height: 150px; }
     .hum-perch { right: 14px; top: calc(50% - 104px); }
     .hum-perch :global(svg) { width: 96px; height: 96px; }
