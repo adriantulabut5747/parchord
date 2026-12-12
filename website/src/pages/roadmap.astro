@@ -1,0 +1,34 @@
+---
+import Page from '../layouts/Page.astro';
+import Pedalboard from '../components/Pedalboard.astro';
+const phases = [
+  { n: 1, name: 'The toolkit', state: 'Built, testing on phones', body: 'The tuner, the chord library, the metronome, ten tunings and a capo, scales and progressions, the practice tracker, and the recorder and looper. Everything runs on the phone and costs nothing to run.' },
+  { n: 2, name: 'Stem splitter', state: 'Built, testing on phones', body: 'Splits a song from your phone into drums, bass, vocals, and guitar with everything else, using the open HT-Demucs model on the phone. Then a mixer with a fader, mute and solo for each part, a loop, and one tap to play along without any part. Android app only.' },
+  { n: 3, name: 'Chord lists', state: 'Next', body: 'The chords of a song, detected from the audio. Chord sheets written by other people are usually copyrighted, so parchord will work them out from the song itself rather than copy them.' },
+  { n: 4, name: 'Player with lyrics and chords', state: 'Later', body: 'Plays your own music files with the detected chords in time. Showing lyrics needs a licence from a lyrics provider, so that part depends on finding one that keeps the app free.' },
+];
+---
+<Page title="Roadmap" page="roadmap" eyebrow="Roadmap" heading="Where parchord is going." lede="Four phases. The first two are built and being tested on real phones.">
+  <div class="board-wrap"><Pedalboard detailed /></div>
+  <ol class="phases">
+    {phases.map((p) => (
+      <li data-reveal>
+        <p class="ph tiny">Phase {p.n} · <span class:list={{ live: p.n <= 2 }}>{p.state}</span></p>
+        <h2 class="h3">{p.name}</h2>
+        <p>{p.body}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="free muted">Phases 1 and 2 need no account and no server, so parchord stays free. The later phases have running costs, and the plan is to keep them small rather than charge.</p>
+</Page>
+<style>
+  .board-wrap { margin-bottom: clamp(72px, 10vw, 120px); }
+  .phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 clamp(32px, 6vw, 80px); }
+  .phases li { padding: 32px 0 36px; border-top: 1px solid var(--border); }
+  .phases h2 { margin: 12px 0 14px; }
+  .phases p { color: #c9cad0; margin: 0; max-width: 32em; }
+  .ph { color: var(--muted) !important; letter-spacing: .04em; }
+  .live { color: var(--accent); }
+  .free { margin-top: 48px; max-width: 40em; }
+  @media (max-width: 760px) { .phases { grid-template-columns: 1fr; } }
+</style>

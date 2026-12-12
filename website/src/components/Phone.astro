@@ -1,0 +1,25 @@
+---
+// A real app screen (rendered by app/tool/screens_test.dart) in a plain
+// phone frame.
+interface Props { shot: string; alt: string; eager?: boolean; class?: string; width?: number }
+const { shot, alt, eager = false, class: cls, width = 300 } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<figure class:list={['phone', cls]} style={`--w:${width}px`}>
+  <img
+    src={`${base}shots/${shot}.webp`}
+    srcset={`${base}shots/${shot}-sm.webp 390w, ${base}shots/${shot}.webp 780w`}
+    sizes={`(max-width: 760px) 70vw, ${width}px`}
+    width="390" height="844" alt={alt}
+    loading={eager ? 'eager' : 'lazy'} decoding="async"
+  />
+</figure>
+<style>
+  .phone {
+    margin: 0; width: var(--w); max-width: 100%; aspect-ratio: 390 / 844;
+    border-radius: calc(var(--w) * 0.14); padding: calc(var(--w) * 0.028);
+    background: linear-gradient(160deg, #2c2e36, #121318 40%, #0b0c0f);
+    box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(243, 243, 241, .1);
+  }
+  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * 0.115); background: #1c1d20; }
+</style>

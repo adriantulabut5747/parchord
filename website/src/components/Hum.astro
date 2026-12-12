@@ -1,0 +1,71 @@
+---
+// Hum, parchord's mascot: a drop of blue glass that hums along with your
+// strings. Drawn from the same numbers as the app's HumPainter
+// (lib/widgets/hum.dart). Set data-mood to listening, flat, sharp or happy.
+interface Props { size?: number; mood?: 'listening' | 'flat' | 'sharp' | 'happy' | 'calm'; class?: string; [attr: string]: unknown }
+const { size = 120, mood = 'calm', class: cls, ...rest } = Astro.props;
+const g = `hm${Math.random().toString(36).slice(2, 7)}`;
+---
+<svg {...rest} class:list={['hum', cls]} data-mood={mood} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <radialGradient id={`${g}b`} cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#C3CAFF" /><stop offset=".35" stop-color="#7884FF" />
+      <stop offset=".75" stop-color="#3446F0" /><stop offset="1" stop-color="#1F27A8" />
+    </radialGradient>
+    <radialGradient id={`${g}s`}><stop offset="0" stop-color="#fff" stop-opacity=".9" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
+    <radialGradient id={`${g}g`}><stop offset="0" stop-color="#9B8CFF" stop-opacity=".75" /><stop offset="1" stop-color="#9B8CFF" stop-opacity="0" /></radialGradient>
+  </defs>
+  <circle class="hum-glow" cx="60" cy="62" r="58" fill={`url(#${g}g)`} />
+  <g class="hum-rings" fill="none" stroke="#C3CAFF" stroke-width="1.5">
+    <circle cx="60" cy="62" r="50" /><circle cx="60" cy="62" r="50" />
+  </g>
+  <ellipse class="hum-shadow" cx="60" cy="112" rx="34" ry="4" fill="#000" fill-opacity=".4" />
+  <g class="hum-float">
+    <g class="hum-body">
+      <circle cx="60" cy="62" r="40" fill={`url(#${g}b)`} />
+      <circle cx="60" cy="62" r="40" fill="none" stroke="#C3CAFF" stroke-opacity=".65" stroke-width="1.5" />
+      <ellipse cx="43" cy="42" rx="14" ry="9" transform="rotate(-30 43 42)" fill={`url(#${g}s)`} />
+    </g>
+    <g class="hum-face" fill="#F3F3F1">
+      <g class="hum-eyes"><rect x="45.5" y="52" width="9" height="15" rx="4.5" /><rect x="65.5" y="52" width="9" height="15" rx="4.5" /></g>
+      <g class="hum-happy" fill="none" stroke="#F3F3F1" stroke-linecap="round">
+        <path d="M44 62Q49.5 53 55 62M65 62Q70.5 53 76 62" stroke-width="4.5" />
+        <path d="M53 74Q60 80 67 74" stroke-width="3" />
+      </g>
+      <ellipse class="hum-o" cx="60" cy="81" rx="3.5" ry="4.5" />
+      <path class="hum-frown" d="M54 81Q60 77 66 81" fill="none" stroke="#F3F3F1" stroke-width="3" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>
+
+<style is:global>
+  .hum { overflow: visible; }
+  .hum-float { animation: hum-float 3.2s ease-in-out infinite; }
+  .hum-body, .hum-face { transform-origin: 60px 100px; transition: transform .45s cubic-bezier(.3,1.6,.5,1); }
+  .hum-eyes { transform-origin: 60px 59px; animation: hum-blink 4.3s infinite; }
+  .hum-happy, .hum-o, .hum-frown { opacity: 0; transition: opacity .25s; }
+  .hum-glow { opacity: 0; transition: opacity .5s; }
+  .hum-rings circle { opacity: 0; transform-origin: 60px 62px; }
+  .hum-shadow { transition: rx .4s; }
+
+  .hum[data-mood='listening'] .hum-rings circle { animation: hum-ring 1.8s linear infinite; }
+  .hum[data-mood='listening'] .hum-rings circle + circle { animation-delay: .9s; }
+
+  .hum[data-mood='flat'] .hum-body, .hum[data-mood='flat'] .hum-face { transform: translateY(6px) scale(1.1, .86); }
+  .hum[data-mood='flat'] .hum-eyes { transform: scaleY(.55); animation: none; }
+  .hum[data-mood='flat'] .hum-frown { opacity: 1; }
+
+  .hum[data-mood='sharp'] .hum-body, .hum[data-mood='sharp'] .hum-face { transform: scale(.9, 1.12); }
+  .hum[data-mood='sharp'] .hum-eyes { transform: scaleY(1.3); animation: none; }
+  .hum[data-mood='sharp'] .hum-o { opacity: 1; }
+
+  .hum[data-mood='happy'] .hum-glow { opacity: 1; }
+  .hum[data-mood='happy'] .hum-eyes { opacity: 0; animation: none; }
+  .hum[data-mood='happy'] .hum-happy { opacity: 1; }
+  .hum[data-mood='happy'] .hum-rings circle { animation: hum-ring 1.8s linear infinite; stroke: #C3CAFF; }
+  .hum[data-mood='happy'] .hum-rings circle + circle { animation-delay: .9s; }
+
+  @keyframes hum-float { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(-6px); } }
+  @keyframes hum-blink { 0%, 96.7%, 100% { transform: scaleY(1); } 98.3% { transform: scaleY(.15); } }
+  @keyframes hum-ring { 0% { opacity: .75; transform: scale(.82); } 100% { opacity: 0; transform: scale(1.18); } }
+</style>

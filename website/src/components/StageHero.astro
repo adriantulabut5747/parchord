@@ -1,0 +1,193 @@
+---
+// The home page hero: the app's night scene (a forest of guitar headstocks
+// under a vinyl moon) with six strings across it that you can play.
+import Hum from './Hum.astro';
+import { previewUrl } from '../data/tools';
+const base = import.meta.env.BASE_URL;
+
+// A tiny seeded random, so the scene is the same on every build.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Headstock outlines, neck top at (0,0), pointing up.
+const threeByThree = 'M-5 0C-16-4-18-20-17-40-16-62-10-78 0-84 10-78 16-62 17-40 18-20 16-4 5 0Z';
+const inline = 'M-5 0-6-10C-8-40-2-70 6-86 12-96 24-94 22-82 18-66 14-40 10-20L5 0Z';
+const pegs3 = [-18, -38, -58].flatMap((y) => [[-21, y], [21, y]]);
+const pegs6 = [-14, -27, -40, -53, -66, -79].map((y, k) => [-10 + k * 1.6, y]);
+
+function forest(count: number, yBase: number, scaleMin: number, scaleMax: number) {
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    const x = (k + 0.15 + rnd() * 0.7) * (1440 / count);
+    const s = scaleMin + rnd() * (scaleMax - scaleMin);
+    const neck = 120 + rnd() * 180;
+    const rot = (rnd() - 0.5) * 12;
+    const kind = rnd() > 0.45 ? '3' : '6';
+    out.push({ x, s, neck, rot, kind, y: yBase - neck * s });
+  }
+  return out;
+}
+const back = forest(16, 905, 0.7, 1.05);
+const front = forest(11, 925, 1.05, 1.6);
+const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 520, r: 0.5 + rnd() * 1.1, o: 0.25 + rnd() * 0.6 }));
+---
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="sky" cx="72%" cy="20%" r="70%">
+        <stop offset="0" stop-color="#2a3170" /><stop offset=".38" stop-color="#1b1e3a" /><stop offset="1" stop-color="#1c1d20" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="label" cx="40%" cy="35%" r="70%">
+        <stop offset="0" stop-color="#c3caff" /><stop offset=".6" stop-color="#7884ff" /><stop offset="1" stop-color="#3446f0" />
+      </radialGradient>
+      <radialGradient id="moonglow"><stop offset="0" stop-color="#3446f0" stop-opacity=".45" /><stop offset="1" stop-color="#3446f0" stop-opacity="0" /></radialGradient>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1c1d20" stop-opacity="0" /><stop offset=".55" stop-color="#121318" /><stop offset="1" stop-color="#101116" />
+      </linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0c0d11" /><stop offset=".5" stop-color="#14151b" /><stop offset="1" stop-color="#0c0d11" />
+      </linearGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#sky)" />
+    <g fill="#e9eaff">
+      {stars.map((s) => <circle cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={s.r.toFixed(2)} opacity={s.o.toFixed(2)} />)}
+    </g>
+    <g class="moon" transform="translate(1150 170)">
+      <circle r="190" fill="url(#moonglow)" />
+      <circle r="92" fill="#0b0c10" />
+      <g fill="none" stroke="#ffffff" stroke-opacity=".07">
+        {[86, 80, 74, 69, 63, 58, 52, 47, 41].map((r) => <circle r={r} />)}
+      </g>
+      <path d="M-70-48A86 86 0 0 1 10-85" fill="none" stroke="#c3caff" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" />
+      <circle r="31" fill="url(#label)" />
+      <circle r="31" fill="none" stroke="#c3caff" stroke-opacity=".5" />
+      <circle r="3.4" fill="#0b0c10" />
+    </g>
+    <g fill="#16171d">
+      {back.map((b) => (
+        <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)}) scale(${b.s.toFixed(2)})`}>
+          <rect x="-5" y="-1" width="10" height={b.neck + 40} />
+          <path d={b.kind === '3' ? threeByThree : inline} />
+          {(b.kind === '3' ? pegs3 : pegs6).map(([x, y]) => <circle cx={x} cy={y} r="3.2" />)}
+        </g>
+      ))}
+    </g>
+    <rect y="560" width="1440" height="340" fill="url(#ground)" />
+    <g fill="url(#wood)">
+      {front.map((b) => (
+        <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)}) scale(${b.s.toFixed(2)})`}>
+          <rect x="-5" y="-1" width="10" height={b.neck + 40} />
+          <path d={b.kind === '3' ? threeByThree : inline} />
+          <g fill="#2b2e3c">{(b.kind === '3' ? pegs3 : pegs6).map(([x, y]) => <circle cx={x} cy={y} r="3.2" />)}</g>
+          <rect x="-6" y="-2" width="12" height="2.4" fill="#d9d5c7" opacity=".35" />
+        </g>
+      ))}
+    </g>
+  </svg>
+
+  <div class="string-area">
+    <canvas data-strings aria-hidden="true"></canvas>
+    <div class="hum-perch"><Hum size={132} mood="calm" data-hum /></div>
+  </div>
+
+  <div class="wrap hero-copy">
+    <p class="eyebrow"><i></i>Free for Android · now in testing</p>
+    <h1 id="hero-title" class="h1">Tune up,<br />then <span class="play">play.</span></h1>
+    <p class="lede">
+      parchord is a guitar app with a tuner, every chord, a metronome, a looper and a stem splitter.
+      It all runs on your phone. No account, no ads, nothing to pay.
+    </p>
+    <div class="cta">
+      <a class="btn btn-main" href={`${base}download/`}>
+        Get parchord
+        <span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
+      </a>
+      <a class="btn" href={previewUrl}>Try it in your browser</a>
+    </div>
+  </div>
+
+  <div class="wrap hero-foot">
+    <p class="hint">
+      <span class="hint-mouse">Drag across the strings, or press 1 to 6.</span>
+      <span class="hint-touch">Tap the strings.</span>
+      <span class="caption" data-caption aria-live="polite"></span>
+    </p>
+    <button class="sound" type="button" data-sound aria-pressed="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 8v4h3l4 3V5L6 8H3z" />
+        <path class="wave" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9" />
+        <path class="mute" d="M13.5 8l4 4M17.5 8l-4 4" />
+      </svg>
+      <span data-label>Sound off</span>
+    </button>
+  </div>
+</section>
+
+<script>
+  import { mountStrings } from '../scripts/strings';
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) mountStrings(hero);
+</script>
+
+<style>
+  .hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    min-height: min(100svh, 940px); min-height: max(640px, min(100svh, 940px));
+    display: grid; grid-template-rows: 1fr auto;
+    margin-top: -72px; padding-top: 72px;
+  }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+  .moon { animation: spin 90s linear infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes spin { to { rotate: 360deg; } }
+
+  .hero-copy { align-self: start; padding-top: clamp(48px, 9vh, 110px); position: relative; z-index: 2; pointer-events: none; }
+  .hero-copy > * { pointer-events: auto; }
+  .hero-copy .eyebrow { margin: 0 0 26px; }
+  .hero-copy .lede { margin: 28px 0 34px; max-width: 30em; }
+  .play {
+    color: var(--accent);
+    font-style: normal;
+    /* A thin string under the last word, plucked when you hover the title. */
+    background: linear-gradient(90deg, transparent, rgba(195, 202, 255, .7) 12%, rgba(195, 202, 255, .7) 88%, transparent) left 92% / 100% 2px no-repeat;
+    padding-bottom: .04em;
+  }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  .string-area {
+    position: absolute; left: 0; right: 0; z-index: 1;
+    top: 46%; height: 34%;
+    touch-action: pan-y; cursor: crosshair;
+  }
+  .string-area canvas { width: 100%; height: 100%; }
+  .hum-perch { position: absolute; right: clamp(16px, 9vw, 150px); top: calc(50% - 132px); pointer-events: none; }
+
+  .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 28px; position: relative; z-index: 2; }
+  .hint { margin: 0; font-size: 14px; color: #b9bbc4; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
+  .caption { color: var(--accent); min-height: 1.5em; }
+  .hint-touch { display: none; }
+  @media (hover: none) { .hint-mouse { display: none; } .hint-touch { display: inline; } }
+
+  .sound {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px;
+    border-radius: 999px; border: 1px solid var(--border); background: rgba(21, 22, 28, .7);
+    color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+    transition: border-color .2s, background-color .2s, transform .2s var(--ease);
+  }
+  .sound:hover { border-color: rgba(243, 243, 241, .3); }
+  .sound:active { transform: scale(.96); }
+  .sound svg { width: 20px; height: 20px; }
+  .sound .wave { display: none; }
+  .sound[aria-pressed='true'] { background: rgba(52, 70, 240, .22); border-color: rgba(195, 202, 255, .45); }
+  .sound[aria-pressed='true'] .wave { display: block; }
+  .sound[aria-pressed='true'] .mute { display: none; }
+
+  @media (max-width: 760px) {
+    .hero { min-height: max(700px, 100svh); }
+    .hero-copy { padding-top: 36px; }
+    .string-area { top: 58%; height: 26%; }
+    .hum-perch { right: 14px; top: calc(50% - 104px); }
+    .hum-perch :global(svg) { width: 96px; height: 96px; }
+    .hero-foot { flex-direction: column; align-items: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) { .moon { animation: none; } }
+</style>

@@ -1,0 +1,163 @@
+/* parchord website. Colours, type and spacing follow the plan's UI and look
+   section (README.md), the same values the app uses in parchord_theme.dart. */
+
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('../assets/fonts/InterTight-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('../assets/fonts/InterTight-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --bg: #1c1d20;
+  --surface: #15161c;
+  --night: #101116;
+  --text: #f3f3f1;
+  --muted: #8b8e94;
+  --border: rgba(243, 243, 241, 0.12);
+  --accent: #c3caff;
+  --on-accent: #0a0a0a;
+  --blue: #3446f0;
+  --violet: #9b8cff;
+  --paper: #f3f3f1;
+  --ink: #1c1d20;
+  --rosewood: #3b2420;
+  --walnut: #5a3a26;
+  --brass: #d9b45a;
+
+  --s1: 6px; --s2: 8px; --s3: 10px; --s4: 12px; --s5: 14px; --s6: 18px;
+  --s7: 24px; --s8: 32px; --s9: 40px;
+  --section: clamp(96px, 14vw, 180px);
+  --wrap: 1120px;
+  --pad: 40px;
+  --radius: 20px;
+  --shadow-1: 0 30px 80px #00000073;
+  --shadow-2: 0 50px 140px -40px #3446f08c, 0 30px 60px -30px #000000b3;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+
+  color-scheme: dark;
+}
+@media (max-width: 760px) { :root { --pad: 20px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  /* Film grain, the same idea as the app's grain layer: one small noise tile,
+     drawn once by the browser and repeated. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--text);
+  font: 400 16px/1.55 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+img, svg, canvas { display: block; max-width: 100%; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+
+.wrap { width: min(100% - var(--pad) * 2, var(--wrap)); margin-inline: auto; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Type */
+h1, h2, h3, .display {
+  font-weight: 400; letter-spacing: -0.05em; line-height: 0.98; margin: 0;
+  text-wrap: balance;
+}
+.h1 { font-size: clamp(56px, 10vw, 112px); }
+.h2 { font-size: clamp(40px, 6.6vw, 76px); }
+.h3 { font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -0.04em; line-height: 1.02; }
+.lede { font-size: clamp(17px, 1.6vw, 20px); color: #c9cad0; max-width: 34em; text-wrap: pretty; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 13px; letter-spacing: 0.01em; }
+p { text-wrap: pretty; }
+
+/* An eyebrow is a small label above a heading: a dot and a few words. */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: var(--s3);
+  padding: 7px 14px 7px 10px; border: 1px solid var(--border); border-radius: 999px;
+  font-size: 13px; color: #d7d8dd; background: rgba(21, 22, 28, 0.6);
+}
+.eyebrow i {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(195, 202, 255, 0.18);
+}
+.light .eyebrow { color: #3a3b40; background: transparent; border-color: rgba(28, 29, 32, 0.14); }
+.light .eyebrow i { background: var(--blue); box-shadow: 0 0 0 3px rgba(52, 70, 240, 0.16); }
+
+/* Buttons: pills. The main one is white with a blue circle holding an arrow. */
+.btn {
+  --h: 52px;
+  display: inline-flex; align-items: center; gap: var(--s4);
+  min-height: var(--h); padding: 6px 22px; border-radius: 999px;
+  font: 500 16px/1 inherit; font-family: inherit; text-decoration: none;
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+  cursor: pointer; transition: transform .25s var(--ease), background-color .25s, border-color .25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { border-color: rgba(243, 243, 241, 0.32); }
+.btn:active { transform: scale(0.97); }
+.btn-main { background: var(--text); color: var(--on-accent); border-color: var(--text); padding: 6px 6px 6px 24px; }
+.btn-main:hover { background: #fff; }
+.btn-main .dot {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #7884ff, var(--blue) 60%, #1f27a8);
+  color: #fff; transition: transform .35s var(--ease);
+}
+.btn-main:hover .dot { transform: translateX(3px) rotate(-8deg); }
+.btn-main .dot svg { width: 16px; height: 16px; }
+
+/* Sections */
+.section { padding-block: var(--section); }
+.section-head { display: grid; gap: var(--s6); margin-bottom: clamp(40px, 6vw, 72px); }
+
+/* The one light section, with big rounded top corners. */
+.light {
+  background: var(--paper); color: var(--ink);
+  border-radius: 56px 56px 0 0;
+  position: relative;
+}
+.light .lede { color: #4a4b52; }
+.light .muted { color: #676970; }
+.light a:focus-visible { outline-color: var(--blue); }
+.light + .after-light { margin-top: -56px; padding-top: 56px; background: var(--paper); }
+
+/* Reveal on scroll. Only runs when the script has marked the page, so the
+   content is visible without JavaScript. */
+.js [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.js [data-reveal].in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .js [data-reveal] { opacity: 1; transform: none; }
+}
+
+/* Long-form pages: privacy, terms, news posts. */
+.prose { max-width: 680px; }
+.prose h2 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -0.035em; line-height: 1.1; margin: 56px 0 14px; }
+.prose h3 { font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; margin: 32px 0 8px; font-weight: 500; }
+.prose p, .prose li { color: #cfd0d5; font-size: 17px; }
+.prose li + li { margin-top: 6px; }
+.prose ul { padding-left: 1.2em; }
+.prose a { color: var(--accent); text-underline-offset: 3px; }
+.prose strong { color: var(--text); font-weight: 500; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 18px 0; }
+.prose th, .prose td { text-align: left; padding: 12px 10px 12px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.prose th { color: var(--muted); font-weight: 400; font-size: 13px; }
+.prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }

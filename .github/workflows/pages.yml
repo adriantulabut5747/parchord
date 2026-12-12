@@ -1,12 +1,15 @@
 name: Web preview
 
-# Builds the web version of the app and publishes it to the gh-pages branch,
-# which GitHub Pages serves at https://<owner>.github.io/parchord/.
+# Builds the web version of the app and the website, and publishes both to the
+# gh-pages branch, which GitHub Pages serves:
+#   https://<owner>.github.io/parchord/       the app's web preview
+#   https://<owner>.github.io/parchord/site/  the website (website/)
 on:
   push:
     branches: [main, app-tuner-v1]
     paths:
       - "app/**"
+      - "website/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -34,6 +37,20 @@ jobs:
 
       - run: flutter pub get
       - run: flutter build web --release --base-href /parchord/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build the website
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
+          npm run check
+          cp -r dist ../app/build/web/site
 
       - name: Publish to gh-pages
         working-directory: app/build/web

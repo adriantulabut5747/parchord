@@ -1,0 +1,7 @@
+---
+import Page from './Page.astro';
+const { frontmatter } = Astro.props;
+---
+<Page title={frontmatter.title} eyebrow={frontmatter.eyebrow} heading={frontmatter.heading} lede={frontmatter.lede} page={frontmatter.page} updated={frontmatter.updated} prose>
+  <slot />
+</Page>

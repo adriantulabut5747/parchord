@@ -1,0 +1,121 @@
+---
+// Home's list of tools, numbered like the app's own "Tonight's setlist".
+// On wide screens a phone beside the list shows the screen for the row
+// you are on.
+import { tools } from '../data/tools';
+import Phone from './Phone.astro';
+const base = import.meta.env.BASE_URL;
+---
+<section class="section setlist" aria-labelledby="setlist-title" data-setlist>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow"><i></i>Tonight’s setlist</p>
+      <h2 id="setlist-title" class="h2">Eight tools.<br />One case.</h2>
+      <p class="lede">Everything below is built, and every screen here is the real app. They’re being tested on real phones now.</p>
+    </div>
+
+    <div class="grid">
+      <ol class="rows">
+        {tools.map((t, k) => (
+          <li data-reveal>
+            <a class="row" href={`${base}features/#${t.slug}`} data-shot={t.shot} data-alt={t.shotAlt}>
+              <span class="num">{String(k + 1).padStart(2, '0')}</span>
+              <span class="body">
+                <span class="name h3">{t.name}{t.android && <span class="tag">Android app</span>}</span>
+                <span class="line">{t.line}</span>
+              </span>
+              <img class="thumb" src={`${base}shots/${t.shot}-sm.webp`} alt="" width="390" height="844" loading="lazy" decoding="async" />
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="stage" aria-hidden="true">
+        <div class="stick">
+          <Phone shot={tools[0].shot} alt="" width={300} class="live" />
+          <p class="now tiny muted"><span data-now>01 · Tuner</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-setlist]');
+  if (root) {
+    const img = root.querySelector<HTMLImageElement>('.live img')!;
+    const now = root.querySelector<HTMLElement>('[data-now]')!;
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('.row')];
+    const base = img.src.replace(/[^/]+\.webp$/, '');
+    let current = rows[0];
+    rows[0].classList.add('on');
+    const show = (row: HTMLAnchorElement) => {
+      if (row === current) return;
+      current.classList.remove('on');
+      row.classList.add('on');
+      current = row;
+      const shot = row.dataset.shot!;
+      const next = new Image();
+      next.src = `${base}${shot}.webp`;
+      img.classList.add('swap');
+      (next.decode ? next.decode() : Promise.resolve()).catch(() => {}).then(() => {
+        img.srcset = `${base}${shot}-sm.webp 390w, ${base}${shot}.webp 780w`;
+        img.src = `${base}${shot}.webp`;
+        img.classList.remove('swap');
+      });
+      now.textContent = `${row.querySelector('.num')!.textContent} · ${row.querySelector('.name')!.firstChild!.textContent}`;
+    };
+    rows.forEach((r) => {
+      r.addEventListener('pointerenter', () => show(r));
+      r.addEventListener('focus', () => show(r));
+    });
+    // While scrolling, the row in the middle of the screen leads.
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) show(e.target as HTMLAnchorElement);
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    rows.forEach((r) => io.observe(r));
+  }
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: clamp(32px, 6vw, 96px); align-items: start; }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .rows li { border-bottom: 1px solid var(--border); }
+  .row {
+    display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: baseline;
+    padding: 30px 8px 30px 0; text-decoration: none; position: relative;
+    transition: padding-left .45s var(--ease);
+  }
+  .row::before {
+    content: ''; position: absolute; left: -22px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 14px 2px rgba(155, 140, 255, .7);
+    opacity: 0; transform: scale(.4); transition: opacity .3s, transform .4s var(--ease);
+  }
+  .row.on::before { opacity: 1; transform: none; }
+  .row.on { padding-left: 10px; }
+  .num { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; transition: color .3s; }
+  .row.on .num { color: var(--accent); }
+  .body { display: grid; gap: 10px; }
+  .name { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: #9a9ca4; transition: color .3s; }
+  .row.on .name, .row:hover .name { color: var(--text); }
+  .line { color: var(--muted); font-size: 17px; max-width: 30em; }
+  .row.on .line { color: #c9cad0; }
+  .tag { font-size: 13px; letter-spacing: 0; line-height: 1; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(195, 202, 255, .35); color: var(--accent); }
+  .thumb { display: none; }
+
+  .stick { position: sticky; top: 110px; display: grid; justify-items: center; gap: 18px; }
+  .stage :global(.live img) { transition: opacity .25s ease, transform .35s var(--ease); }
+  .stage :global(.live img.swap) { opacity: .25; transform: scale(.985); }
+  .now { margin: 0; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .stage { display: none; }
+    .row { grid-template-columns: 40px 1fr 74px; align-items: center; padding: 22px 0; }
+    .row.on { padding-left: 0; }
+    .row::before { display: none; }
+    .name { color: var(--text); }
+    .line { font-size: 15px; color: #b9bbc4; }
+    .num { color: var(--accent); align-self: start; padding-top: 6px; }
+    .thumb { display: block; width: 74px; height: auto; border-radius: 12px; box-shadow: 0 12px 30px -12px #000; border: 1px solid var(--border); }
+  }
+</style>

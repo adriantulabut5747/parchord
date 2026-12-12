@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import StageHero from '../components/StageHero.astro';
+import Setlist from '../components/Setlist.astro';
+import Pedalboard from '../components/Pedalboard.astro';
+import Hum from '../components/Hum.astro';
+const base = import.meta.env.BASE_URL;
+---
+<Base>
+  <StageHero />
+
+  <Setlist />
+
+  <section class="light privacy-band" aria-labelledby="private-title">
+    <div class="wrap band">
+      <div class="band-head" data-reveal>
+        <p class="eyebrow"><i></i>Stays on your phone</p>
+        <h2 id="private-title" class="h2">Your playing is yours.</h2>
+        <p class="lede">parchord has no account and no server to send things to. Here’s everything it keeps, and where.</p>
+        <a class="readmore" href={`${base}privacy/`}>Read the privacy policy</a>
+      </div>
+      <ol class="facts">
+        <li data-reveal>
+          <span class="k">Microphone</span>
+          <p>The tuner listens only while it’s open. Sound is measured as it comes in and then let go. It’s never saved and never sent.</p>
+        </li>
+        <li data-reveal>
+          <span class="k">Recordings, practice, split songs</span>
+          <p>Saved in parchord’s own storage on your phone. Uninstall the app and they go with it.</p>
+        </li>
+        <li data-reveal>
+          <span class="k">One download</span>
+          <p>The stem splitter fetches its open model once, 166 MB from Hugging Face, when you ask for it. Your songs never leave the phone.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section roadmap-band" aria-labelledby="road-title">
+    <div class="wrap">
+      <div class="section-head road-head" data-reveal>
+        <div>
+          <p class="eyebrow"><i></i>Roadmap</p>
+          <h2 id="road-title" class="h2">Two pedals lit.<br />Two to go.</h2>
+        </div>
+        <p class="lede">The toolkit and the splitter are built. Chord lists and a player with lyrics come next. Go on, stomp one.</p>
+      </div>
+      <div data-reveal><Pedalboard /></div>
+      <p class="more"><a class="readmore dark" href={`${base}roadmap/`}>What each phase does</a></p>
+    </div>
+  </section>
+
+  <section class="closing" aria-labelledby="close-title">
+    <div class="wrap close-inner" data-reveal>
+      <Hum size={110} mood="listening" />
+      <h2 id="close-title" class="display close-h">Plug in.</h2>
+      <a class="big" href={`${base}download/`} aria-label="Get parchord">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+      <p class="muted">Free on Android. Try the preview in your browser first if you like.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .privacy-band { padding: clamp(80px, 11vw, 150px) 0 clamp(90px, 12vw, 160px); }
+  .band { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 110px); align-items: start; }
+  .band-head { display: grid; gap: 20px; justify-items: start; position: sticky; top: 120px; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .facts li { background: #fff; border-radius: var(--radius); padding: 26px 26px 22px; box-shadow: 0 1px 0 rgba(28,29,32,.06), 0 20px 40px -30px rgba(28,29,32,.35); }
+  .facts .k { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #3446f0; }
+  .facts p { margin: 10px 0 0; font-size: 18px; line-height: 1.45; color: #2a2b30; }
+  .readmore { font-weight: 500; color: #1f27a8; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .readmore:hover { color: var(--blue); }
+  .readmore.dark { color: var(--accent); }
+  @media (max-width: 900px) {
+    .band { grid-template-columns: 1fr; }
+    .band-head { position: static; }
+  }
+
+  .road-head { grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
+  .road-head .lede { margin: 0; }
+  .more { margin: 56px 0 0; }
+  @media (max-width: 900px) { .road-head { grid-template-columns: 1fr; } }
+
+  .closing { padding: 40px 0 clamp(110px, 14vw, 180px); text-align: center;
+    background: radial-gradient(60% 55% at 50% 60%, rgba(52, 70, 240, .22), transparent 70%); }
+  .close-inner { display: grid; justify-items: center; gap: 22px; }
+  .close-h { font-size: clamp(72px, 15vw, 190px); }
+  .big {
+    width: clamp(96px, 12vw, 136px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #7884ff, var(--blue) 58%, #1f27a8);
+    box-shadow: 0 30px 70px -20px rgba(52, 70, 240, .8), inset 0 1px 0 rgba(255,255,255,.4);
+    transition: transform .4s var(--ease), box-shadow .4s;
+  }
+  .big svg { width: 38%; }
+  .big:hover { transform: scale(1.06) rotate(-6deg); box-shadow: 0 36px 90px -18px rgba(52, 70, 240, .95), inset 0 1px 0 rgba(255,255,255,.4); }
+  .closing p { margin: 0; }
+</style>
