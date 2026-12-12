@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install onnxruntime numpy soundfile
+      - run: pip install onnxruntime numpy soundfile musdb
       - name: Download model
         run: |
           mkdir -p model
@@ -39,3 +39,5 @@ jobs:
         run: cat model/infer.py || true
       - name: Check the model
         run: python tools/splitter/check_model.py model/htdemucs.onnx
+      - name: Score on real music (MUSDB18 excerpts)
+        run: python tools/splitter/musdb_check.py model/htdemucs.onnx
