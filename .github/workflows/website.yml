@@ -5,7 +5,7 @@ name: Website
 # workflow also builds the website, so either one leaves both in place.
 on:
   push:
-    branches: [main, website]  # PREVIEW: drop 'website' before merging
+    branches: [main]
     paths:
       - "website/**"
       - ".github/workflows/website.yml"
