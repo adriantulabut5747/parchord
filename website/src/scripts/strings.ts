@@ -32,6 +32,7 @@ export function mountStrings(root: HTMLElement) {
   const hum = root.querySelector<SVGElement>('[data-hum]');
   const caption = root.querySelector<HTMLElement>('[data-caption]');
   const toggle = root.querySelector<HTMLButtonElement>('[data-sound]');
+  const perch = root.querySelector<HTMLElement>('.hum-perch');
   const ctx = canvas.getContext('2d')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,7 +58,19 @@ export function mountStrings(root: HTMLElement) {
     top = h * 0.5 - gap * 2.5;
     sag = Math.min(18, w * 0.012);
     slope = -Math.min(26, w * 0.016);
+    placeHum();
     draw(performance.now());
+  }
+
+  // Sit Hum on the top string, wherever it crosses under Hum's middle.
+  function placeHum() {
+    if (!perch) return;
+    const cr = canvas.getBoundingClientRect();
+    const pr = perch.getBoundingClientRect();
+    if (!pr.width) return;
+    const cx = pr.left - cr.left + pr.width / 2;
+    perch.style.top = `${Math.round(yAt(0, cx) - pr.height * 0.86)}px`;
+    perch.classList.add('placed');
   }
 
   function draw(now: number) {

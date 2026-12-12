@@ -102,6 +102,8 @@ const base = import.meta.env.BASE_URL;
   .tag { font-size: 13px; letter-spacing: 0; line-height: 1; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(195, 202, 255, .35); color: var(--accent); }
   .thumb { display: none; }
 
+  .setlist { padding-top: clamp(56px, 8vw, 110px); }
+  .stage { align-self: stretch; }
   .stick { position: sticky; top: 110px; display: grid; justify-items: center; gap: 18px; }
   .stage :global(.live img) { transition: opacity .25s ease, transform .35s var(--ease); }
   .stage :global(.live img.swap) { opacity: .25; transform: scale(.985); }

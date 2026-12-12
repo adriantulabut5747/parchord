@@ -19,20 +19,27 @@ const base = import.meta.env.BASE_URL;
         <p class="lede">parchord has no account and no server to send things to. Here’s everything it keeps, and where.</p>
         <a class="readmore" href={`${base}privacy/`}>Read the privacy policy</a>
       </div>
-      <ol class="facts">
-        <li data-reveal>
-          <span class="k">Microphone</span>
-          <p>The tuner listens only while it’s open. Sound is measured as it comes in and then let go. It’s never saved and never sent.</p>
-        </li>
-        <li data-reveal>
-          <span class="k">Recordings, practice, split songs</span>
-          <p>Saved in parchord’s own storage on your phone. Uninstall the app and they go with it.</p>
-        </li>
-        <li data-reveal>
-          <span class="k">One download</span>
-          <p>The stem splitter fetches its open model once, 166 MB from Hugging Face, when you ask for it. Your songs never leave the phone.</p>
-        </li>
-      </ol>
+      <div class="notes" data-reveal>
+        <p class="notes-top"><span>What parchord keeps</span><span>Where</span></p>
+        <ol class="facts">
+          <li>
+            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="4" width="10" height="16" rx="5" /><path d="M7 15a9 9 0 0 0 18 0M16 24v4M11 28h10" /></svg>
+            <div><h3 class="k">Microphone</h3><p>The tuner listens only while it’s open. Sound is measured as it comes in and then let go.</p></div>
+            <span class="where">Never saved, never sent</span>
+          </li>
+          <li>
+            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="3" /><path d="M13 22h6M13 9h6M13 13h4" /></svg>
+            <div><h3 class="k">Recordings, practice, split songs</h3><p>Kept in parchord’s own storage. Uninstall the app and they go with it.</p></div>
+            <span class="where">On your phone</span>
+          </li>
+          <li>
+            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16M10 14l6 6 6-6M6 22v4h20v-4" /></svg>
+            <div><h3 class="k">One download</h3><p>The stem splitter fetches its open model from Hugging Face when you ask for it. Your songs never leave the phone.</p></div>
+            <span class="where">Once, 166 MB</span>
+          </li>
+        </ol>
+        <p class="notes-foot"><span>No account</span><span>No ads</span><span>No analytics</span></p>
+      </div>
     </div>
   </section>
 
@@ -63,19 +70,30 @@ const base = import.meta.env.BASE_URL;
 </Base>
 
 <style>
-  .privacy-band { padding: clamp(80px, 11vw, 150px) 0 clamp(90px, 12vw, 160px); }
-  .band { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 7vw, 110px); align-items: start; }
-  .band-head { display: grid; gap: 20px; justify-items: start; position: sticky; top: 120px; }
-  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-  .facts li { background: #fff; border-radius: var(--radius); padding: 26px 26px 22px; box-shadow: 0 1px 0 rgba(28,29,32,.06), 0 20px 40px -30px rgba(28,29,32,.35); }
-  .facts .k { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #3446f0; }
-  .facts p { margin: 10px 0 0; font-size: 18px; line-height: 1.45; color: #2a2b30; }
+  .privacy-band { padding: clamp(80px, 11vw, 150px) 0 clamp(90px, 12vw, 150px); border-radius: 56px; margin-block: 20px; }
+  .band { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(40px, 7vw, 110px); align-items: start; }
+  .band-head { display: grid; gap: 20px; justify-items: start; }
+  /* Laid out like the credits on the back of a record sleeve. */
+  .notes { border-top: 2px solid var(--ink); }
+  .notes-top, .notes-foot { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 12px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #6a6c73; }
+  .notes-foot { justify-content: flex-start; gap: 28px; border-top: 2px solid var(--ink); }
+  .notes-foot span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-right: 9px; vertical-align: 2px; }
+  .facts { list-style: none; margin: 0; padding: 0; }
+  .facts li { display: grid; grid-template-columns: 44px 1fr auto; gap: 20px; align-items: start; padding: 26px 0; border-top: 1px solid rgba(28, 29, 32, .16); }
+  .ico { width: 34px; height: 34px; fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
+  .facts .k { font-size: 22px; letter-spacing: -0.03em; line-height: 1.15; font-weight: 500; margin: 0; color: var(--ink); }
+  .facts p { margin: 8px 0 0; font-size: 17px; line-height: 1.5; color: #45464d; max-width: 30em; }
+  .where { font-size: 14px; color: #1f27a8; white-space: nowrap; padding-top: 5px; font-variant-numeric: tabular-nums; }
   .readmore { font-weight: 500; color: #1f27a8; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .readmore:hover { color: var(--blue); }
   .readmore.dark { color: var(--accent); }
   @media (max-width: 900px) {
     .band { grid-template-columns: 1fr; }
-    .band-head { position: static; }
+    .privacy-band { border-radius: 36px; margin-inline: 8px; }
+    .facts li { grid-template-columns: 36px 1fr; gap: 14px; }
+    .ico { width: 28px; height: 28px; }
+    .where { grid-column: 2; padding-top: 0; white-space: normal; }
+    .notes-foot { gap: 18px; flex-wrap: wrap; }
   }
 
   .road-head { grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }

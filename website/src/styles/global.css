@@ -125,7 +125,7 @@ p { text-wrap: pretty; }
 
 /* Sections */
 .section { padding-block: var(--section); }
-.section-head { display: grid; gap: var(--s6); margin-bottom: clamp(40px, 6vw, 72px); }
+.section-head { display: grid; justify-items: start; gap: var(--s6); margin-bottom: clamp(40px, 6vw, 72px); }
 
 /* The one light section, with big rounded top corners. */
 .light {

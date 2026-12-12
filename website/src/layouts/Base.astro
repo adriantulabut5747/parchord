@@ -122,7 +122,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--text); color: var(--on-accent); padding: 10px 16px; border-radius: 999px; text-decoration: none; }
   .skip:focus { top: 12px; }
 
-  .top { position: sticky; top: 0; z-index: 20; background: rgba(28, 29, 32, 0.9); border-bottom: 1px solid transparent; }
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(28, 29, 32, 0.96); border-bottom: 1px solid transparent; }
   @supports (animation-timeline: scroll()) {
     .top { animation: top-line linear both; animation-timeline: scroll(); animation-range: 0 80px; }
     @keyframes top-line { to { border-bottom-color: rgba(243, 243, 241, 0.08); background: rgba(21, 22, 28, 0.94); } }
