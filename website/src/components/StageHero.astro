@@ -20,16 +20,16 @@ function forest(count: number, yBase: number, scaleMin: number, scaleMax: number
   for (let k = 0; k < count; k++) {
     const x = (k + 0.15 + rnd() * 0.7) * (1440 / count);
     const s = scaleMin + rnd() * (scaleMax - scaleMin);
-    const neck = 120 + rnd() * 180;
+    const neck = 50 + rnd() * 130;
     const rot = (rnd() - 0.5) * 12;
     const kind = rnd() > 0.45 ? '3' : '6';
     out.push({ x, s, neck, rot, kind, y: yBase - neck * s });
   }
   return out;
 }
-const back = forest(16, 905, 0.7, 1.05);
-const front = forest(11, 925, 1.05, 1.6);
-const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 520, r: 0.5 + rnd() * 1.1, o: 0.25 + rnd() * 0.6 }));
+const back = forest(18, 905, 0.62, 0.95);
+const front = forest(12, 930, 0.9, 1.3);
+const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd() * 560, r: 0.5 + rnd() * 1.1, o: 0.25 + rnd() * 0.6 }));
 ---
 <section class="hero" data-hero aria-labelledby="hero-title">
   <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -52,7 +52,7 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
     <g fill="#e9eaff">
       {stars.map((s) => <circle cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={s.r.toFixed(2)} opacity={s.o.toFixed(2)} />)}
     </g>
-    <g class="moon" transform="translate(1150 170)">
+    <g class="moon" transform="translate(1130 250)">
       <circle r="190" fill="url(#moonglow)" />
       <circle r="92" fill="#0b0c10" />
       <g fill="none" stroke="#ffffff" stroke-opacity=".07">
@@ -85,11 +85,6 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
     </g>
   </svg>
 
-  <div class="string-area">
-    <canvas data-strings aria-hidden="true"></canvas>
-    <div class="hum-perch"><Hum size={132} mood="calm" data-hum /></div>
-  </div>
-
   <div class="wrap hero-copy">
     <p class="eyebrow"><i></i>Free for Android · now in testing</p>
     <h1 id="hero-title" class="h1">Tune up,<br />then <span class="play">play.</span></h1>
@@ -104,6 +99,11 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
       </a>
       <a class="btn" href={previewUrl}>Try it in your browser</a>
     </div>
+  </div>
+
+  <div class="string-area">
+    <canvas data-strings aria-hidden="true"></canvas>
+    <div class="hum-perch"><Hum size={132} mood="calm" data-hum /></div>
   </div>
 
   <div class="wrap hero-foot">
@@ -132,16 +132,15 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
 <style>
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
-    min-height: min(100svh, 940px); min-height: max(640px, min(100svh, 940px));
-    display: grid; grid-template-rows: 1fr auto;
+    min-height: max(660px, min(100svh, 960px));
+    display: grid; grid-template-rows: 1fr auto auto;
     margin-top: -72px; padding-top: 72px;
   }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
   .moon { animation: spin 90s linear infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes spin { to { rotate: 360deg; } }
 
-  .hero-copy { align-self: start; padding-top: clamp(48px, 9vh, 110px); position: relative; z-index: 2; pointer-events: none; }
-  .hero-copy > * { pointer-events: auto; }
+  .hero-copy { align-self: center; padding-block: clamp(40px, 7vh, 96px) 12px; position: relative; z-index: 2; }
   .hero-copy .eyebrow { margin: 0 0 26px; }
   .hero-copy .lede { margin: 28px 0 34px; max-width: 30em; }
   .play {
@@ -154,8 +153,7 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
   .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
   .string-area {
-    position: absolute; left: 0; right: 0; z-index: 1;
-    top: 46%; height: 34%;
+    position: relative; z-index: 1; height: clamp(150px, 20vh, 200px);
     touch-action: pan-y; cursor: crosshair;
   }
   .string-area canvas { width: 100%; height: 100%; }
@@ -182,9 +180,9 @@ const stars = Array.from({ length: 46 }, () => ({ x: rnd() * 1440, y: rnd() * 52
   .sound[aria-pressed='true'] .mute { display: none; }
 
   @media (max-width: 760px) {
-    .hero { min-height: max(700px, 100svh); }
-    .hero-copy { padding-top: 36px; }
-    .string-area { top: 58%; height: 26%; }
+    .hero { min-height: max(680px, 100svh); }
+    .hero-copy { padding-top: 28px; align-self: start; }
+    .string-area { height: 150px; }
     .hum-perch { right: 14px; top: calc(50% - 104px); }
     .hum-perch :global(svg) { width: 96px; height: 96px; }
     .hero-foot { flex-direction: column; align-items: flex-start; }
