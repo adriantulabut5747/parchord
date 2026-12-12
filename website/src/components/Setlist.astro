@@ -8,9 +8,11 @@ const base = import.meta.env.BASE_URL;
 ---
 <section class="section setlist" aria-labelledby="setlist-title" data-setlist>
   <div class="wrap">
-    <div class="section-head" data-reveal>
-      <p class="eyebrow"><i></i>Tonight’s setlist</p>
-      <h2 id="setlist-title" class="h2">Eight tools.<br />One case.</h2>
+    <div class="section-head split" data-reveal>
+      <div>
+        <p class="eyebrow"><i></i>Tonight’s setlist</p>
+        <h2 id="setlist-title" class="h2">Eight tools.<br />One case.</h2>
+      </div>
       <p class="lede">Everything below is built, and every screen here is the real app. They’re being tested on real phones now.</p>
     </div>
 
@@ -58,6 +60,8 @@ const base = import.meta.env.BASE_URL;
       next.src = `${base}${shot}.webp`;
       img.classList.add('swap');
       (next.decode ? next.decode() : Promise.resolve()).catch(() => {}).then(() => {
+        // A later row may have taken over while this one was loading.
+        if (current !== row) return;
         img.srcset = `${base}${shot}-sm.webp 390w, ${base}${shot}.webp 780w`;
         img.src = `${base}${shot}.webp`;
         img.classList.remove('swap');
