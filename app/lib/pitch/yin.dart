@@ -26,9 +26,9 @@ class Yin {
     required this.sampleRate,
     required this.bufferSize,
     this.threshold = 0.15,
-    this.minFrequency = 60,
+    this.minFrequency = 62,
     this.maxFrequency = 1400,
-    this.silenceRms = 0.008,
+    this.silenceRms = 0.0015,
   }) : _tauMin = math.max(2, (sampleRate / maxFrequency).floor()),
        _tauMax = math.min(bufferSize ~/ 2, (sampleRate / minFrequency).ceil()) {
     _window = bufferSize - _tauMax;
@@ -40,10 +40,19 @@ class Yin {
 
   /// The absolute threshold from step 4 of the paper. Lower is stricter.
   final double threshold;
+
+  /// The lowest pitch looked for. The app's lowest note is C2 with A4 at
+  /// 430 Hz, 63.9 Hz, so 62 Hz still reads it half a semitone flat while
+  /// keeping 60 Hz mains hum from showing up as a note.
   final double minFrequency;
   final double maxFrequency;
 
   /// Buffers quieter than this are treated as silence and skipped.
+  ///
+  /// About -56 dBFS: below a quiet room's noise through a phone mic, but low
+  /// enough that a soft pluck keeps reading as it rings out. The old -42 dBFS
+  /// cut a soft pluck off after its first tenth of a second, while the string
+  /// was still settling, so the held reading was a few cents sharp.
   final double silenceRms;
 
   final int _tauMin;
@@ -67,11 +76,15 @@ class Yin {
     if (rms < silenceRms) return null;
 
     // Steps 2 to 4, worked out together one lag at a time: the difference
-    // function, its cumulative mean normalized form, and the first dip under
-    // the threshold walked down to its minimum. Stopping as soon as the dip
-    // is found gives the same answer as filling the whole table first, but a
-    // high string's short period means most lags are never computed, which
-    // matters on the web where this runs on the same thread as drawing.
+    // function, its cumulative mean normalized form, and the lowest point of
+    // the first dip under the threshold. Stopping once that dip is over gives
+    // the same answer as filling the whole table first, but a high string's
+    // short period means most lags are never computed, which matters on the
+    // web where this runs on the same thread as drawing.
+    //
+    // The whole dip is searched, not just walked down until the next lag is
+    // higher: in a noisy room the slope into the dip is bumpy, and stopping
+    // at the first bump read a fading string sharp, by up to a quarter tone.
     final diff = _diff;
     final w = _window;
     diff[0] = 1;
@@ -92,15 +105,17 @@ class Yin {
     for (var tau = 1; tau <= _tauMax; tau++) {
       final v = lagAt(tau);
       if (tau >= _tauMin && v < threshold) {
-        while (tau + 1 <= _tauMax && lagAt(tau + 1) < diff[tau]) {
+        var best = tau;
+        while (tau + 1 <= _tauMax && lagAt(tau + 1) < threshold) {
           tau++;
+          if (diff[tau] < diff[best]) best = tau;
         }
-        tauEstimate = tau;
+        tauEstimate = best;
         break;
       }
     }
-    // The walk above always computed one lag past the dip (or stopped at the
-    // last lag), which is all the interpolation below reads.
+    // The search above always computed one lag past the dip (or stopped at
+    // the last lag), which is all the interpolation below reads.
     if (tauEstimate < 0) return null;
 
     // Step 5: parabolic interpolation around the dip.

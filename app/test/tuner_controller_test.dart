@@ -55,6 +55,20 @@ void main() {
     expect(c.pinnedString, isNull);
   });
 
+  test('shows nothing rather than a doubtful reading in heavy noise', () async {
+    final c = make(FakeMic());
+    await c.start();
+    // Low E buried in noise: the detector still finds a pitch, but it is
+    // only about 0.86 periodic and over a third of a semitone out.
+    final buffer = pluck(Tunings.standard.strings.first.frequency(), noise: 0.035, seed: 2);
+    for (var i = 0; i < 10; i++) {
+      c.addSamples(buffer);
+      now = now.add(const Duration(milliseconds: 23));
+    }
+    expect(c.reading, isNull);
+    expect(c.mood, HumMood.listening);
+  });
+
   test('smoothing keeps a noisy string steady', () async {
     final c = make(FakeMic());
     await c.start();

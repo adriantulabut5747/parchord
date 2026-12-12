@@ -316,7 +316,9 @@ class _Meter extends StatelessWidget {
     ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
     String centsText() {
-      if (!showNeedle) return '±0 cents';
+      // A dash, like the Hz readout: "±0" before any string is heard read
+      // as if the tuner had measured one in tune.
+      if (!showNeedle) return '\u2013 cents';
       final v = r.cents.round();
       if (v == 0) return '±0 cents';
       return v > 0 ? '+$v cents' : '\u2212${-v} cents';
@@ -499,10 +501,10 @@ class _HumCard extends StatelessWidget {
           title = 'Hum is happy';
           line = c.chromatic ? '$label is in tune.' : '$label is in tune. Try the next string.';
         case HumMood.flat:
-          title = 'Hum is listening';
+          title = 'Hum hears it flat';
           line = 'Tighten $label slowly, then pluck again.';
         case HumMood.sharp:
-          title = 'Hum is listening';
+          title = 'Hum hears it sharp';
           line = 'Loosen $label slowly, then pluck again.';
         case HumMood.listening:
           title = 'Hum is listening';
