@@ -18,6 +18,8 @@ class HomeScreen extends StatelessWidget {
     this.onPractice,
     this.onRecorder,
     this.onLooper,
+    this.onSplitter,
+    this.splitterAppOnly = false,
     this.now,
   });
 
@@ -29,6 +31,10 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onPractice;
   final VoidCallback? onRecorder;
   final VoidCallback? onLooper;
+  final VoidCallback? onSplitter;
+
+  /// On the web preview the splitter opens a note that it's in the app only.
+  final bool splitterAppOnly;
 
   /// For tests; defaults to the current time.
   final DateTime? now;
@@ -87,7 +93,14 @@ class HomeScreen extends StatelessWidget {
         live: onLooper != null,
         onTap: onLooper,
       ),
-      const _Tool('09', 'Splitter', 'Drums, bass, guitar and vocals apart.'),
+      _Tool(
+        '09',
+        'Splitter',
+        'Drums, bass, guitar and vocals apart.',
+        live: onSplitter != null,
+        onTap: onSplitter,
+        tag: splitterAppOnly ? 'App only' : null,
+      ),
       const _Tool('10', 'Player', 'Your songs with lyrics and chords.'),
     ];
     final headline = PcFonts.display(46)
@@ -162,13 +175,16 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Tool {
-  const _Tool(this.num, this.title, this.desc, {this.live = false, this.onTap});
+  const _Tool(this.num, this.title, this.desc, {this.live = false, this.onTap, this.tag});
 
   final String num;
   final String title;
   final String desc;
   final bool live;
   final VoidCallback? onTap;
+
+  /// Replaces Ready or Soon.
+  final String? tag;
 }
 
 class _ToolRow extends StatelessWidget {
@@ -201,14 +217,14 @@ class _ToolRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          PcTag(tool.live ? 'Ready' : 'Soon', live: tool.live),
+          PcTag(tool.tag ?? (tool.live ? 'Ready' : 'Soon'), live: tool.live && tool.tag == null),
         ],
       ),
     );
 
     return Semantics(
       button: tool.onTap != null,
-      label: '${tool.title}. ${tool.desc} ${tool.live ? 'Ready' : 'Coming soon'}',
+      label: '${tool.title}. ${tool.desc} ${tool.tag ?? (tool.live ? 'Ready' : 'Coming soon')}',
       excludeSemantics: true,
       child: Opacity(
         opacity: tool.live ? 1 : 0.45,

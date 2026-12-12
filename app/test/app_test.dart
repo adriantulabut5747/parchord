@@ -33,8 +33,8 @@ void main() {
     expect(find.text('Tuner'), findsOneWidget);
     expect(find.text('Splitter'), findsOneWidget);
     expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(8));
-    expect(find.text('Soon'), findsNWidgets(2));
+    expect(find.text('Ready'), findsNWidgets(9));
+    expect(find.text('Soon'), findsNWidgets(1));
     expect(mic.listens, 0, reason: 'the microphone stays off on home');
   });
 

@@ -30,10 +30,12 @@ class MainActivity : FlutterActivity() {
     private val mic = MicStreamer()
     private val speaker = Speaker()
     private var pendingPermission: MethodChannel.Result? = null
+    private var splitter: SplitterChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        splitter = SplitterChannel(this, messenger)
         EventChannel(messenger, "parchord/mic/samples").setStreamHandler(mic)
         MethodChannel(messenger, "parchord/mic").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -154,14 +156,24 @@ class MainActivity : FlutterActivity() {
         pendingPermission = null
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (splitter?.onActivityResult(requestCode, resultCode, data) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onPause() {
         speaker.stopLoop()
+        splitter?.pausePlayer()
         super.onPause()
     }
 
     override fun onDestroy() {
         mic.stop()
         speaker.release()
+        splitter?.dispose()
+        splitter = null
         super.onDestroy()
     }
 

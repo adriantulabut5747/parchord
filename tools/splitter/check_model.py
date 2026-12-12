@@ -19,18 +19,22 @@ STEMS = ["drums", "bass", "other", "vocals"]
 
 
 def weight_window(n):
-    # Triangle from 1 up to the middle and back, like Demucs' apply_model.
-    half = n // 2
-    w = np.concatenate([np.arange(1, half + 1), np.arange(n - half, 0, -1)]).astype(np.float32)
-    return w / w.max()
+    # Rises over the first quarter, flat, falls over the last quarter, like
+    # SplitEngine.window() and the reference infer.py.
+    overlap = int(n * OVERLAP)
+    w = np.ones(n, np.float32)
+    fade = np.linspace(0, 1, overlap, dtype=np.float32)
+    w[:overlap] = fade
+    w[-overlap:] = fade[::-1]
+    return w
 
 
 def separate(sess, mix):
     """mix: float32 (2, n). Returns (4, 2, n). Mirrors SplitEngine.kt."""
     n = mix.shape[1]
-    ref = mix.mean(axis=0)
-    mean, std = float(ref.mean()), float(ref.std()) + 1e-8
-    x = (mix - mean) / std
+    # No whole-song normalisation (SplitEngine.NORMALISE is false).
+    mean, std = 0.0, 1.0
+    x = mix
     stride = int(SEG * (1 - OVERLAP))
     out = np.zeros((4, 2, n), np.float32)
     total = np.zeros(n, np.float32)
@@ -44,7 +48,7 @@ def separate(sess, mix):
         out[:, :, start:start + length] += y[:, :, :length] * w[:length]
         total[start:start + length] += w[:length]
         start += stride
-    out /= total
+    out /= np.maximum(total, 1e-8)
     return out * std + mean
 
 

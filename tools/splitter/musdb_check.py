@@ -22,25 +22,6 @@ def sdr(ref, est):
     return 10 * np.log10((np.sum(ref ** 2) + 1e-9) / (np.sum((ref - est) ** 2) + 1e-9))
 
 
-def separate_plain(sess, mix):
-    # Same as cm.separate but without whole-song normalisation.
-    n = mix.shape[1]
-    stride = int(cm.SEG * (1 - cm.OVERLAP))
-    out = np.zeros((4, 2, n), np.float32)
-    total = np.zeros(n, np.float32)
-    w = cm.weight_window(cm.SEG)
-    start = 0
-    while start < n:
-        chunk = np.zeros((1, 2, cm.SEG), np.float32)
-        length = min(cm.SEG, n - start)
-        chunk[0, :, :length] = mix[:, start:start + length]
-        y = sess.run(["stems"], {"mix": chunk})[0][0]
-        out[:, :, start:start + length] += y[:, :, :length] * w[:length]
-        total[start:start + length] += w[:length]
-        start += stride
-    return out / total
-
-
 def main(model, groups=8):
     sess = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
     ref_mod = None
@@ -52,17 +33,15 @@ def main(model, groups=8):
 
     db = musdb.DB(download=True, subsets="test")
     tracks = db.tracks[: groups * 3]
-    scores = {"app (normalised)": [], "app (plain)": [], "reference": []}
+    scores = {"app": [], "reference": []}
     for g in range(groups):
         parts = tracks[g * 3:(g + 1) * 3]
         mix = np.concatenate([t.audio.T for t in parts], axis=1).astype(np.float32)
         truth = np.stack([
             np.concatenate([t.targets[s].audio.T for t in parts], axis=1) for s in STEMS
         ]).astype(np.float32)
-        results = {
-            "app (normalised)": cm.separate(sess, mix),
-            "app (plain)": separate_plain(sess, mix),
-        }
+        # The app's chunking (SplitEngine.kt, mirrored by cm.separate).
+        results = {"app": cm.separate(sess, mix)}
         if ref_mod is not None:
             r = ref_mod.separate(mix, cm.SR, model_path=model)
             results["reference"] = np.stack([r[s] for s in STEMS])
