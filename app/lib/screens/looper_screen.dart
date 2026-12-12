@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../audio/mic.dart';
 import '../recorder/looper.dart';
 import '../theme/parchord_theme.dart';
+import '../widgets/soft_glow.dart';
+import '../widgets/still_cache.dart';
 
 /// Looper: a loop pedal you stomp with your thumb. The ring of lights
 /// around it shows where you are in the loop.
@@ -26,6 +28,7 @@ class _LooperScreenState extends State<LooperScreen> with SingleTickerProviderSt
   late final Ticker _ticker = createTicker(_tick);
   final _phase = ValueNotifier<double>(0);
   final _pulse = ValueNotifier<double>(0);
+  final _pedal = PedalCaches();
   late final AppLifecycleListener _life = AppLifecycleListener(onPause: _paused);
 
   // The speaker's position, read now and then and run forward in between.
@@ -112,6 +115,7 @@ class _LooperScreenState extends State<LooperScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    _pedal.dispose();
     looper.removeListener(_changed);
     // Leaving the pedal stops it; the loop stays for next time.
     _paused();
@@ -194,6 +198,8 @@ class _LooperScreenState extends State<LooperScreen> with SingleTickerProviderSt
                       press: _press,
                       dub: looper.state == LooperState.overdubbing ? looper.dubProgress : 0,
                       layers: looper.layerCount,
+                      caches: _pedal,
+                      pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
                     ),
                   ),
                 ),
@@ -282,7 +288,12 @@ class _PedalPainter extends CustomPainter {
     required this.press,
     required this.dub,
     required this.layers,
+    required this.caches,
+    required this.pixelRatio,
   }) : super(repaint: Listenable.merge([phase, pulse]));
+
+  final PedalCaches caches;
+  final double pixelRatio;
 
   final LooperState state;
   final ValueListenable<double> phase;
@@ -303,6 +314,81 @@ class _PedalPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    // Everything that only changes with the layer count is drawn once and
+    // kept: the case, its 900 specks of powder coat, the screws, the labels,
+    // the sockets of the ring lights and the hex nut. Each frame adds only
+    // the lights and the switch cap on top.
+    caches.base.paint(canvas, size, pixelRatio, layers, (canvas) => _still(canvas, size), pad: 36);
+
+    // Status light.
+    final ledC = Offset(w / 2, h * 0.075);
+    final lit = state != LooperState.empty && state != LooperState.asking;
+    final glow = state == LooperState.recording || state == LooperState.overdubbing
+        ? 0.6 + 0.4 * pulse.value
+        : 1.0;
+    if (lit) paintSoftGlow(canvas, ledC, w * 0.06, 10, _led.withValues(alpha: 0.5 * glow));
+    canvas.drawCircle(ledC, w * 0.028, Paint()..color = const Color(0xFF0B0C14));
+    canvas.drawCircle(
+      ledC,
+      w * 0.021,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.4),
+          colors: [
+            Color.lerp(_led, Colors.white, lit ? 0.55 : 0.1)!,
+            lit ? _led : const Color(0xFF24252C),
+          ],
+        ).createShader(Rect.fromCircle(center: ledC, radius: w * 0.021)),
+    );
+
+    // Ring of lights around the switch; the dark sockets are in the still layer.
+    final c = Offset(w / 2, h * 0.585);
+    final ringR = w * 0.33;
+    const n = 32;
+    final p = phase.value;
+    final head = (p * n).floor();
+    for (var i = 0; i < n; i++) {
+      final a = -math.pi / 2 + i / n * math.pi * 2;
+      final o = c + Offset(math.cos(a), math.sin(a)) * ringR;
+      Color color;
+      var alpha = 0.0;
+      switch (state) {
+        case LooperState.recording:
+          // A comet of red chasing round.
+          final back = (head - i) % n;
+          alpha = back < 10 ? 1 - back / 10 : 0;
+          color = _red;
+        case LooperState.playing:
+        case LooperState.stopped:
+          alpha = i <= head ? 0.85 : 0.0;
+          if (i == head) alpha = 1;
+          color = state == LooperState.stopped ? const Color(0xFFFFC56B) : _green;
+          if (state == LooperState.stopped) alpha *= 0.5;
+        case LooperState.overdubbing:
+          alpha = i <= head ? 0.9 : 0.0;
+          color = _red;
+          if (i / n <= dub && i > head) {
+            alpha = 0.3;
+          }
+        default:
+          color = Pc.accent;
+      }
+      if (alpha > 0) {
+        paintSoftGlow(canvas, o, w * 0.03, 4, color.withValues(alpha: 0.35 * alpha));
+        canvas.drawCircle(o, w * 0.012, Paint()..color = color.withValues(alpha: alpha));
+      }
+    }
+
+    // The chrome cap, pushed down a touch when hit. At rest it is kept too.
+    if (press == 0) {
+      caches.cap.paint(canvas, size, pixelRatio, 'cap', (canvas) => _cap(canvas, size), pad: 12);
+    } else {
+      _cap(canvas, size);
+    }
+  }
+
+  void _still(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final body = RRect.fromRectAndRadius(
       Rect.fromLTWH(4, 4, w - 8, h - 10),
@@ -359,35 +445,6 @@ class _PedalPainter extends CustomPainter {
       _screw(canvas, o, w * 0.03);
     }
 
-    // Status light.
-    final ledC = Offset(w / 2, h * 0.075);
-    final lit = state != LooperState.empty && state != LooperState.asking;
-    final glow = state == LooperState.recording || state == LooperState.overdubbing
-        ? 0.6 + 0.4 * pulse.value
-        : 1.0;
-    if (lit) {
-      canvas.drawCircle(
-        ledC,
-        w * 0.06,
-        Paint()
-          ..color = _led.withValues(alpha: 0.5 * glow)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-      );
-    }
-    canvas.drawCircle(ledC, w * 0.028, Paint()..color = const Color(0xFF0B0C14));
-    canvas.drawCircle(
-      ledC,
-      w * 0.021,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.3, -0.4),
-          colors: [
-            Color.lerp(_led, Colors.white, lit ? 0.55 : 0.1)!,
-            lit ? _led : const Color(0xFF24252C),
-          ],
-        ).createShader(Rect.fromCircle(center: ledC, radius: w * 0.021)),
-    );
-
     // Name plate.
     final name = TextPainter(
       text: TextSpan(
@@ -429,54 +486,16 @@ class _PedalPainter extends CustomPainter {
     )..layout();
     sub.paint(canvas, Offset((w - sub.width) / 2, h * 0.135 + name.height + 2));
 
-    // Ring of lights around the switch.
     final c = Offset(w / 2, h * 0.585);
     final ringR = w * 0.33;
     canvas.drawCircle(c, ringR + w * 0.045, Paint()..color = const Color(0x40000000));
     const n = 32;
-    final p = phase.value;
-    final head = (p * n).floor();
     for (var i = 0; i < n; i++) {
       final a = -math.pi / 2 + i / n * math.pi * 2;
       final o = c + Offset(math.cos(a), math.sin(a)) * ringR;
-      Color color;
-      var alpha = 0.0;
-      switch (state) {
-        case LooperState.recording:
-          // A comet of red chasing round.
-          final back = (head - i) % n;
-          alpha = back < 10 ? 1 - back / 10 : 0;
-          color = _red;
-        case LooperState.playing:
-        case LooperState.stopped:
-          alpha = i <= head ? 0.85 : 0.0;
-          if (i == head) alpha = 1;
-          color = state == LooperState.stopped ? const Color(0xFFFFC56B) : _green;
-          if (state == LooperState.stopped) alpha *= 0.5;
-        case LooperState.overdubbing:
-          alpha = i <= head ? 0.9 : 0.0;
-          color = _red;
-          if (i / n <= dub && i > head) {
-            alpha = 0.3;
-          }
-        default:
-          color = Pc.accent;
-      }
       canvas.drawCircle(o, w * 0.016, Paint()..color = const Color(0xFF0B0C14));
-      if (alpha > 0) {
-        canvas.drawCircle(
-          o,
-          w * 0.03,
-          Paint()
-            ..color = color.withValues(alpha: 0.35 * alpha)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-        );
-        canvas.drawCircle(o, w * 0.012, Paint()..color = color.withValues(alpha: alpha));
-      } else {
-        canvas.drawCircle(o, w * 0.011, Paint()..color = const Color(0xFF2A2C3A));
-      }
+      canvas.drawCircle(o, w * 0.011, Paint()..color = const Color(0xFF2A2C3A));
     }
-
     // Footswitch: hex nut, then the chrome cap, pushed down a touch when hit.
     final nutR = w * 0.2;
     final nut = Path();
@@ -501,6 +520,25 @@ class _PedalPainter extends CustomPainter {
           colors: [Color(0xFFD9DCE4), Color(0xFF7A7F8C), Color(0xFFB9BDC8)],
         ).createShader(Rect.fromCircle(center: c, radius: nutR)),
     );
+    // Labels under the switch.
+    final foot = TextPainter(
+      text: TextSpan(
+        text: 'REC  ·  PLAY  ·  DUB',
+        style: PcFonts.style(
+          size: w * 0.034,
+          weight: FontWeight.w500,
+          letterSpacingEm: 0.16,
+          color: const Color(0x8CF3F3F1),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    foot.paint(canvas, Offset((w - foot.width) / 2, h * 0.895 - foot.height / 2));
+  }
+
+  void _cap(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final c = Offset(w / 2, h * 0.585);
     final capR = w * 0.135 * (1 - press * 0.04);
     final capC = c + Offset(0, press * 2);
     canvas.drawCircle(
@@ -535,20 +573,6 @@ class _PedalPainter extends CustomPainter {
       );
       canvas.drawCircle(capC, capR * i / 5, ring);
     }
-    // Labels under the switch.
-    final foot = TextPainter(
-      text: TextSpan(
-        text: 'REC  ·  PLAY  ·  DUB',
-        style: PcFonts.style(
-          size: w * 0.034,
-          weight: FontWeight.w500,
-          letterSpacingEm: 0.16,
-          color: const Color(0x8CF3F3F1),
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    foot.paint(canvas, Offset((w - foot.width) / 2, h * 0.895 - foot.height / 2));
   }
 
   void _screw(Canvas canvas, Offset o, double r) {
@@ -572,6 +596,17 @@ class _PedalPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PedalPainter old) =>
       old.state != state || old.press != press || old.dub != dub || old.layers != layers;
+}
+
+/// The pedal's still layers, kept between frames: see [StillCache].
+class PedalCaches {
+  final base = StillCache();
+  final cap = StillCache();
+
+  void dispose() {
+    base.dispose();
+    cap.dispose();
+  }
 }
 
 class _PillButton extends StatelessWidget {

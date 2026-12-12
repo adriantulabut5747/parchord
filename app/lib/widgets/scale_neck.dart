@@ -8,6 +8,8 @@ import '../chords/chord_theory.dart';
 import '../theme/parchord_theme.dart';
 import '../theory/scales.dart';
 import 'chord_diagram.dart' show paintGlassDot;
+import 'soft_glow.dart';
+import 'still_cache.dart';
 
 /// A note being played on the neck, and how bright its flash still is.
 typedef NeckFlash = ({NeckSpot? spot, double glow});
@@ -47,6 +49,9 @@ class _ScaleNeckState extends State<ScaleNeck> with SingleTickerProviderStateMix
     value: 1,
   );
   final _scroll = ScrollController();
+  final _woodCache = StillCache();
+  final _stringsCache = StillCache();
+  final _dotsCache = StillCache();
   late _Dots _from = _Dots.of(widget.scale, widget.root);
   late _Dots _to = _from;
   double _width = 0;
@@ -66,6 +71,9 @@ class _ScaleNeckState extends State<ScaleNeck> with SingleTickerProviderStateMix
   void dispose() {
     _change.dispose();
     _scroll.dispose();
+    _woodCache.dispose();
+    _stringsCache.dispose();
+    _dotsCache.dispose();
     super.dispose();
   }
 
@@ -122,15 +130,21 @@ class _ScaleNeckState extends State<ScaleNeck> with SingleTickerProviderStateMix
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) => _tap(d.localPosition),
-              child: CustomPaint(
-                size: Size(width, ScaleNeck.height),
-                painter: _ScaleNeckPainter(
-                  change: _change,
-                  from: _from,
-                  to: _to,
-                  degrees: widget.degrees,
-                  flash: widget.flash,
-                  repaint: Listenable.merge(listenables),
+              // Its own layer, so scrolling the neck slides the picture
+              // instead of painting it again.
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(width, ScaleNeck.height),
+                  painter: _ScaleNeckPainter(
+                    change: _change,
+                    from: _from,
+                    to: _to,
+                    degrees: widget.degrees,
+                    flash: widget.flash,
+                    repaint: Listenable.merge(listenables),
+                    caches: (wood: _woodCache, strings: _stringsCache, dots: _dotsCache),
+                    pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+                  ),
                 ),
               ),
             ),
@@ -220,7 +234,14 @@ class _ScaleNeckPainter extends CustomPainter {
     required this.degrees,
     required this.flash,
     required Listenable repaint,
+    required this.caches,
+    required this.pixelRatio,
   }) : super(repaint: repaint);
+
+  /// The wood, the strings with the fret numbers, and the resting dots,
+  /// kept between frames.
+  final ({StillCache wood, StillCache strings, StillCache dots}) caches;
+  final double pixelRatio;
 
   final Animation<double> change;
   final _Dots from;
@@ -237,7 +258,10 @@ class _ScaleNeckPainter extends CustomPainter {
     final board = geo.board;
     final t = Curves.easeOutCubic.transform(change.value);
 
-    _wood(canvas, geo);
+    // The wood and the strings never move, so they are drawn once and
+    // copied each frame (and while you scroll the neck) instead of redrawing
+    // the grain, inlays and wires.
+    caches.wood.paint(canvas, size, pixelRatio, 'wood', (canvas) => _wood(canvas, geo), pad: 40);
 
     // The box: a soft lavender wash over the frets you play the scale in.
     double lerp(double a, double b) => a + (b - a) * t;
@@ -266,21 +290,62 @@ class _ScaleNeckPainter extends CustomPainter {
         ..color = Pc.accent.withValues(alpha: 0.32),
     );
 
-    _strings(canvas, geo);
-
-    // Fret numbers under the neck, where players look for them.
-    for (final f in const [3, 5, 7, 9, 12, 15]) {
-      _text(
-        canvas,
-        '$f',
-        Offset((geo.fretX(f - 1.0) + geo.fretX(f.toDouble())) / 2, size.height - 22),
-        PcFonts.style(size: 12, color: Pc.muted, letterSpacingEm: 0.02),
-      );
-    }
+    caches.strings.paint(canvas, size, pixelRatio, 'strings', (canvas) {
+      _strings(canvas, geo);
+      // Fret numbers under the neck, where players look for them.
+      for (final f in const [3, 5, 7, 9, 12, 15]) {
+        _text(
+          canvas,
+          '$f',
+          Offset((geo.fretX(f - 1.0) + geo.fretX(f.toDouble())) / 2, size.height - 22),
+          PcFonts.style(size: 12, color: Pc.muted, letterSpacingEm: 0.02),
+        );
+      }
+    }, pad: 8);
 
     // Dots. One that stays in both scales stays put; the rest fade.
     final r = math.min(13.5, geo.stringGap * 0.42);
     final f = flash?.value;
+    if (change.value >= 1) {
+      // Settled: every dot rests in place, so they are drawn once and
+      // copied. Only the note being played is drawn each frame: its glow
+      // under the dots, so its neighbours stay crisp, and the dot itself on
+      // top.
+      final spot = f?.spot;
+      final info = spot == null ? null : to.spots[spot];
+      final glow = f?.glow ?? 0;
+      final playingHere = spot != null && info != null && glow > 0;
+      final pr = r * (0.94 + 0.2 * glow);
+      if (playingHere) _playGlow(canvas, geo.dot(spot), pr, info.root, glow);
+      caches.dots.paint(canvas, size, pixelRatio, (to, degrees, r), (canvas) {
+        for (final MapEntry(key: spot, value: info) in to.spots.entries) {
+          final inBox = spot.fret >= to.box.from && spot.fret <= to.box.to;
+          _dot(
+            canvas,
+            geo.dot(spot),
+            r * 0.94,
+            info,
+            isRoot: info.root,
+            alpha: inBox ? 1 : 0.42,
+            playing: 0,
+          );
+        }
+      }, pad: 24);
+      if (playingHere) {
+        final inBox = spot.fret >= to.box.from && spot.fret <= to.box.to;
+        _dot(
+          canvas,
+          geo.dot(spot),
+          pr,
+          info,
+          isRoot: info.root,
+          alpha: inBox ? 1 : 0.42,
+          playing: glow,
+          withGlow: false,
+        );
+      }
+      return;
+    }
     final keys = {...from.spots.keys, ...to.spots.keys};
     for (final spot in keys) {
       final was = from.spots[spot];
@@ -437,15 +502,10 @@ class _ScaleNeckPainter extends CustomPainter {
     required bool isRoot,
     required double alpha,
     required double playing,
+    bool withGlow = true,
   }) {
     if (playing > 0) {
-      canvas.drawCircle(
-        c,
-        r * (1.6 + playing),
-        Paint()
-          ..color = (isRoot ? const Color(0xFFFFF4DC) : Pc.accent).withValues(alpha: 0.6 * playing)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
-      );
+      if (withGlow) _playGlow(canvas, c, r, isRoot, playing);
       canvas.drawCircle(
         c,
         r + 3 + 5 * (1 - playing),
@@ -471,6 +531,17 @@ class _ScaleNeckPainter extends CustomPainter {
       ),
     );
     canvas.restore();
+  }
+
+  /// The halo around the note being played.
+  void _playGlow(Canvas canvas, Offset c, double r, bool isRoot, double playing) {
+    paintSoftGlow(
+      canvas,
+      c,
+      r * (1.6 + playing),
+      12,
+      (isRoot ? const Color(0xFFFFF4DC) : Pc.accent).withValues(alpha: 0.6 * playing),
+    );
   }
 
   void _text(Canvas canvas, String s, Offset center, TextStyle style) {

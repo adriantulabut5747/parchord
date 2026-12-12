@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/parchord_theme.dart';
+import 'still_cache.dart';
 
 /// Today's practice as a record on a platter: the grooves turn while you
 /// play, and a lavender ring around the edge fills toward the day's goal.
@@ -12,20 +14,141 @@ class PracticeRecordPainter extends CustomPainter {
     required this.progress,
     required this.turn,
     required this.glow,
-    super.repaint,
-  });
+    RecordCaches? caches,
+    this.pixelRatio = 1,
+  }) : caches = caches ?? RecordCaches(),
+       super(repaint: Listenable.merge([turn, glow]));
 
   /// Today's time over the goal; past 1 the ring goes round again, brighter.
   final double progress;
 
-  /// How far the record has turned, in turns.
-  final double turn;
+  /// How far the record has turned, in turns. Read on every frame, so the
+  /// record turns smoothly without rebuilding the screen.
+  final ValueListenable<double> turn;
 
   /// 0 to 1, how lit the ring is (it breathes while a session runs).
-  final double glow;
+  final ValueListenable<double> glow;
+
+  /// The platter, the grooves and the ring's glow, kept between frames.
+  final RecordCaches caches;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final c = size.center(Offset.zero);
+    final outer = size.shortestSide / 2;
+    final ringR = outer - 8;
+    final recR = outer - 22;
+    final glow = this.glow.value;
+
+    caches.base.paint(canvas, size, pixelRatio, 'base', (canvas) => _base(canvas, size), pad: 64);
+
+    // The grooves and label turn as one picture.
+    final disc = Size.square(recR * 2);
+    final img = caches.disc.image(disc, pixelRatio, recR, (canvas) {
+      canvas.translate(recR, recR);
+      _disc(canvas, recR);
+    });
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(turn.value * 2 * math.pi);
+    canvas.translate(-recR, -recR);
+    canvas.scale(1 / pixelRatio);
+    canvas.drawImage(img, Offset.zero, Paint()..filterQuality = FilterQuality.low);
+    canvas.restore();
+
+    // Light from above doesn't turn with the record.
+    canvas.drawCircle(
+      c,
+      recR,
+      Paint()
+        ..shader = ui.Gradient.sweep(
+          c,
+          const [
+            Color(0x00FFFFFF),
+            Color(0x14FFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x10FFFFFF),
+            Color(0x00FFFFFF),
+          ],
+          const [0, 0.1, 0.22, 0.5, 0.6, 0.72],
+        ),
+    );
+    // Spindle hole.
+    canvas.drawCircle(c, 4, Paint()..color = const Color(0xFF0B0B0E));
+    canvas.drawCircle(
+      c,
+      4,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0x66E9E4D6),
+    );
+
+    // The goal ring.
+    final p = progress.clamp(0.0, 2.0);
+    if (p > 0) {
+      final rect = Rect.fromCircle(center: c, radius: ringR);
+      final first = math.min(p, 1.0);
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round
+        ..shader = ui.Gradient.sweep(
+          c,
+          const [Pc.accent, Pc.violet, Pc.accent],
+          const [0, 0.5, 1],
+          TileMode.clamp,
+          -math.pi / 2,
+          3 * math.pi / 2,
+        );
+      // The blurred glow is drawn once per second of progress and faded
+      // with the breath, instead of blurring the arc on every frame.
+      caches.glow.paint(
+        canvas,
+        size,
+        pixelRatio,
+        (first * 1000).round(),
+        (canvas) => canvas.drawArc(
+          rect,
+          -math.pi / 2,
+          2 * math.pi * first,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 12
+            ..color = Pc.accent.withValues(alpha: 0.36)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+        ),
+        pad: 24,
+        opacity: (0.18 + 0.18 * glow) / 0.36,
+      );
+      canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * first, false, paint);
+      if (p > 1) {
+        // Past the goal: a second, white lap.
+        canvas.drawArc(
+          rect,
+          -math.pi / 2,
+          2 * math.pi * (p - 1),
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round
+            ..color = Pc.text.withValues(alpha: 0.9),
+        );
+      }
+      // A bright bead at the head of the ring.
+      final a = -math.pi / 2 + 2 * math.pi * first;
+      final head = c + Offset(math.cos(a), math.sin(a)) * ringR;
+      canvas.drawCircle(head, 5.5, Paint()..color = Pc.text);
+    }
+  }
+
+  /// The goal ring's track, the stopwatch marks and the record's body.
+  void _base(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final outer = size.shortestSide / 2;
     final ringR = outer - 8;
@@ -73,12 +196,12 @@ class PracticeRecordPainter extends CustomPainter {
           const [0, 0.7, 1],
         ),
     );
+  }
 
+  /// Grooves and label, centred on the origin.
+  void _disc(Canvas canvas, double recR) {
     // Grooves, slightly uneven like a pressed record, turning with the
     // music: a faint highlight on each groove comes round as it spins.
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(turn * 2 * math.pi);
     final rng = math.Random(7);
     final labelR = recR * 0.38;
     for (var r = labelR + 6; r < recR - 4; r += 2.2 + rng.nextDouble() * 1.2) {
@@ -134,88 +257,22 @@ class PracticeRecordPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = const Color(0x99FFFFFF),
     );
-    canvas.restore();
-
-    // Light from above doesn't turn with the record.
-    canvas.drawCircle(
-      c,
-      recR,
-      Paint()
-        ..shader = ui.Gradient.sweep(
-          c,
-          const [
-            Color(0x00FFFFFF),
-            Color(0x14FFFFFF),
-            Color(0x00FFFFFF),
-            Color(0x00FFFFFF),
-            Color(0x10FFFFFF),
-            Color(0x00FFFFFF),
-          ],
-          const [0, 0.1, 0.22, 0.5, 0.6, 0.72],
-        ),
-    );
-    // Spindle hole.
-    canvas.drawCircle(c, 4, Paint()..color = const Color(0xFF0B0B0E));
-    canvas.drawCircle(
-      c,
-      4,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0x66E9E4D6),
-    );
-
-    // The goal ring.
-    final p = progress.clamp(0.0, 2.0);
-    if (p > 0) {
-      final rect = Rect.fromCircle(center: c, radius: ringR);
-      final first = math.min(p, 1.0);
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..shader = ui.Gradient.sweep(
-          c,
-          const [Pc.accent, Pc.violet, Pc.accent],
-          const [0, 0.5, 1],
-          TileMode.clamp,
-          -math.pi / 2,
-          3 * math.pi / 2,
-        );
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        2 * math.pi * first,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 12
-          ..color = Pc.accent.withValues(alpha: 0.18 + 0.18 * glow)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      );
-      canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * first, false, paint);
-      if (p > 1) {
-        // Past the goal: a second, white lap.
-        canvas.drawArc(
-          rect,
-          -math.pi / 2,
-          2 * math.pi * (p - 1),
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..strokeCap = StrokeCap.round
-            ..color = Pc.text.withValues(alpha: 0.9),
-        );
-      }
-      // A bright bead at the head of the ring.
-      final a = -math.pi / 2 + 2 * math.pi * first;
-      final head = c + Offset(math.cos(a), math.sin(a)) * ringR;
-      canvas.drawCircle(head, 5.5, Paint()..color = Pc.text);
-    }
   }
 
   @override
   bool shouldRepaint(PracticeRecordPainter old) =>
       old.progress != progress || old.turn != turn || old.glow != glow;
+}
+
+/// What the record keeps between frames: see [StillCache].
+class RecordCaches {
+  final base = StillCache();
+  final disc = StillCache();
+  final glow = StillCache();
+
+  void dispose() {
+    base.dispose();
+    disc.dispose();
+    glow.dispose();
+  }
 }

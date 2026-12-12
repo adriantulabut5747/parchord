@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../chords/chord_theory.dart';
 import '../chords/voicings.dart';
 import '../theme/parchord_theme.dart';
+import 'still_cache.dart';
 
 /// What the dots on a chord diagram say.
 enum DotLabel { fingers, notes }
@@ -47,6 +48,8 @@ class _ChordDiagramState extends State<ChordDiagram> with SingleTickerProviderSt
   );
   late Voicing _from = widget.voicing;
   late Chord _fromChord = widget.chord;
+  final _boardCache = StillCache();
+  final _topCache = StillCache();
 
   @override
   void didUpdateWidget(ChordDiagram old) {
@@ -64,6 +67,8 @@ class _ChordDiagramState extends State<ChordDiagram> with SingleTickerProviderSt
   @override
   void dispose() {
     _move.dispose();
+    _boardCache.dispose();
+    _topCache.dispose();
     super.dispose();
   }
 
@@ -102,6 +107,9 @@ class _ChordDiagramState extends State<ChordDiagram> with SingleTickerProviderSt
               label: widget.label,
               lefty: widget.lefty,
               ringing: widget.ringing,
+              boardCache: _boardCache,
+              topCache: _topCache,
+              pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
             ),
           ),
         ),
@@ -120,7 +128,18 @@ class ChordDiagramPainter extends CustomPainter {
     required this.label,
     required this.lefty,
     this.ringing,
+    this.boardCache,
+    this.topCache,
+    this.pixelRatio = 1,
   }) : super(repaint: Listenable.merge([progress, ?ringing]));
+
+  /// Keeps the wooden board between frames while it isn't sliding, so a
+  /// strummed chord only redraws its strings and dots.
+  final StillCache? boardCache;
+
+  /// Keeps the dots and labels between frames once they have settled.
+  final StillCache? topCache;
+  final double pixelRatio;
 
   final Voicing from;
   final Voicing to;
@@ -163,7 +182,19 @@ class ChordDiagramPainter extends CustomPainter {
     double wireY(double k) => boardRect.top + (k - (base - 1)) * fretGap;
     double dotY(double fret) => wireY(fret - 0.5);
 
-    _board(canvas, boardRect, base, fretGap, wireY);
+    final cache = boardCache;
+    if (cache != null && base == base.roundToDouble()) {
+      cache.paint(
+        canvas,
+        size,
+        pixelRatio,
+        base,
+        (canvas) => _board(canvas, boardRect, base, fretGap, wireY),
+        pad: 40,
+      );
+    } else {
+      _board(canvas, boardRect, base, fretGap, wireY);
+    }
 
     // Strings, low E thickest. Wound strings are warmer.
     const gauges = [2.6, 2.2, 1.8, 1.4, 1.1, 0.9];
@@ -186,13 +217,23 @@ class ChordDiagramPainter extends CustomPainter {
           final dx = math.sin(phase + i * 0.9) * r * 2.4 * env;
           i == 0 ? path.moveTo(x + dx, y) : path.lineTo(x + dx, y);
         }
+        // The glow is two soft strokes rather than a blur: on the web a blur
+        // per string per frame is what made strumming stutter.
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = gauges[s] + 11
+            ..strokeCap = StrokeCap.round
+            ..color = Pc.accent.withValues(alpha: 0.07 * r),
+        );
         canvas.drawPath(
           path,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = gauges[s] + 5
-            ..color = Pc.accent.withValues(alpha: 0.25 * r)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+            ..strokeCap = StrokeCap.round
+            ..color = Pc.accent.withValues(alpha: 0.13 * r),
         );
       } else {
         path
@@ -216,132 +257,153 @@ class ChordDiagramPainter extends CustomPainter {
       );
     }
 
-    // Open and muted markers above the nut.
-    for (var s = 0; s < 6; s++) {
-      final x = stringX(s);
-      final y = markerH / 2 - 1;
-      _marker(
-        canvas,
-        Offset(x, y),
-        from.ringsOpen(s) ? 0 : from.frets[s],
-        fromChord,
-        from,
-        s,
-        1 - t,
-      );
-      _marker(canvas, Offset(x, y), to.ringsOpen(s) ? 0 : to.frets[s], chord, to, s, t);
-    }
-
-    // Barres, under the dots.
-    canvas.save();
-    canvas.clipRect(boardRect.inflate(2));
-    // The capo, clamped just behind its fret wire, slides with the window.
-    if (from.capo > 0 || to.capo > 0) {
-      final c0 = from.capo > 0 ? from.capo : to.capo, c1 = to.capo > 0 ? to.capo : from.capo;
-      final opacity = from.capo > 0 && to.capo > 0 ? 1.0 : (to.capo > 0 ? t : 1 - t);
-      _capo(canvas, boardRect, wireY(_lerp(c0.toDouble(), c1.toDouble(), t)), fretGap, opacity);
-    }
-    for (final b in from.barres) {
-      _barre(canvas, b, stringX, dotY, stringGap, fretGap, 1 - t);
-    }
-    for (final b in to.barres) {
-      _barre(canvas, b, stringX, dotY, stringGap, fretGap, t);
-    }
-
-    // Finger dots. A finger that stays fretted glides to its new fret; one
-    // that comes or goes fades and scales.
-    final radius = math.min(stringGap, fretGap) * 0.38;
-    for (var s = 0; s < 6; s++) {
-      // A string ringing against the capo has no finger, so no dot.
-      final f0 = from.ringsOpen(s) ? 0 : from.frets[s], f1 = to.ringsOpen(s) ? 0 : to.frets[s];
-      final x = stringX(s);
-      final inBarre1 = to.barres.any((b) => b.fret == f1 && s >= b.fromString && s <= b.toString_);
-      final inBarre0 = from.barres.any(
-        (b) => b.fret == f0 && s >= b.fromString && s <= b.toString_,
-      );
-      if (f0 > 0 && f1 > 0) {
-        final y = dotY(_lerp(f0.toDouble(), f1.toDouble(), t));
-        final barreHere = t > 0.5 ? inBarre1 : inBarre0;
-        if (barreHere && !_isBarreLabelString(t > 0.5 ? to : from, s)) continue;
-        _dot(
+    // Everything above the strings: markers, capo, barres, dots and the
+    // names under the board. Once the dots have settled it is drawn once and
+    // copied, so a ringing strum only redraws the strings.
+    void top(Canvas canvas) {
+      // Open and muted markers above the nut.
+      for (var s = 0; s < 6; s++) {
+        final x = stringX(s);
+        final y = markerH / 2 - 1;
+        _marker(
           canvas,
           Offset(x, y),
-          radius,
+          from.ringsOpen(s) ? 0 : from.frets[s],
+          fromChord,
+          from,
           s,
-          t > 0.5 ? to : from,
-          t > 0.5 ? chord : fromChord,
-          1,
-          barre: barreHere,
+          1 - t,
         );
-      } else {
-        if (f0 > 0 && (!inBarre0 || _isBarreLabelString(from, s))) {
+        _marker(canvas, Offset(x, y), to.ringsOpen(s) ? 0 : to.frets[s], chord, to, s, t);
+      }
+
+      // Barres, under the dots.
+      canvas.save();
+      canvas.clipRect(boardRect.inflate(2));
+      // The capo, clamped just behind its fret wire, slides with the window.
+      if (from.capo > 0 || to.capo > 0) {
+        final c0 = from.capo > 0 ? from.capo : to.capo, c1 = to.capo > 0 ? to.capo : from.capo;
+        final opacity = from.capo > 0 && to.capo > 0 ? 1.0 : (to.capo > 0 ? t : 1 - t);
+        _capo(canvas, boardRect, wireY(_lerp(c0.toDouble(), c1.toDouble(), t)), fretGap, opacity);
+      }
+      for (final b in from.barres) {
+        _barre(canvas, b, stringX, dotY, stringGap, fretGap, 1 - t);
+      }
+      for (final b in to.barres) {
+        _barre(canvas, b, stringX, dotY, stringGap, fretGap, t);
+      }
+
+      // Finger dots. A finger that stays fretted glides to its new fret; one
+      // that comes or goes fades and scales.
+      final radius = math.min(stringGap, fretGap) * 0.38;
+      for (var s = 0; s < 6; s++) {
+        // A string ringing against the capo has no finger, so no dot.
+        final f0 = from.ringsOpen(s) ? 0 : from.frets[s], f1 = to.ringsOpen(s) ? 0 : to.frets[s];
+        final x = stringX(s);
+        final inBarre1 = to.barres.any(
+          (b) => b.fret == f1 && s >= b.fromString && s <= b.toString_,
+        );
+        final inBarre0 = from.barres.any(
+          (b) => b.fret == f0 && s >= b.fromString && s <= b.toString_,
+        );
+        if (f0 > 0 && f1 > 0) {
+          final y = dotY(_lerp(f0.toDouble(), f1.toDouble(), t));
+          final barreHere = t > 0.5 ? inBarre1 : inBarre0;
+          if (barreHere && !_isBarreLabelString(t > 0.5 ? to : from, s)) continue;
           _dot(
             canvas,
-            Offset(x, dotY(f0.toDouble())),
-            radius * (0.6 + 0.4 * (1 - t)),
+            Offset(x, y),
+            radius,
             s,
-            from,
-            fromChord,
-            1 - t,
-            barre: inBarre0,
+            t > 0.5 ? to : from,
+            t > 0.5 ? chord : fromChord,
+            1,
+            barre: barreHere,
           );
+        } else {
+          if (f0 > 0 && (!inBarre0 || _isBarreLabelString(from, s))) {
+            _dot(
+              canvas,
+              Offset(x, dotY(f0.toDouble())),
+              radius * (0.6 + 0.4 * (1 - t)),
+              s,
+              from,
+              fromChord,
+              1 - t,
+              barre: inBarre0,
+            );
+          }
+          if (f1 > 0 && (!inBarre1 || _isBarreLabelString(to, s))) {
+            _dot(
+              canvas,
+              Offset(x, dotY(f1.toDouble())),
+              radius * (0.6 + 0.4 * t),
+              s,
+              to,
+              chord,
+              t,
+              barre: inBarre1,
+            );
+          }
         }
-        if (f1 > 0 && (!inBarre1 || _isBarreLabelString(to, s))) {
-          _dot(
+      }
+      canvas.restore();
+
+      // Position label beside the first fret when away from the nut.
+      final away = ((base - 1) / 1).clamp(0.0, 1.0);
+      if (away > 0.01) {
+        final shown = t > 0.5 ? to.baseFret : from.baseFret;
+        final opacity = shown > 1 ? (t > 0.5 ? t : 1 - t) * 2 - 1 : 0.0;
+        if (opacity > 0) {
+          _text(
             canvas,
-            Offset(x, dotY(f1.toDouble())),
-            radius * (0.6 + 0.4 * t),
-            s,
-            to,
-            chord,
-            t,
-            barre: inBarre1,
+            '${shown}fr',
+            Offset(labelW / 2 - 2, dotY(shown.toDouble())),
+            PcFonts.style(size: 13, color: Pc.muted.withValues(alpha: opacity.clamp(0, 1))),
           );
         }
       }
-    }
-    canvas.restore();
 
-    // Position label beside the first fret when away from the nut.
-    final away = ((base - 1) / 1).clamp(0.0, 1.0);
-    if (away > 0.01) {
-      final shown = t > 0.5 ? to.baseFret : from.baseFret;
-      final opacity = shown > 1 ? (t > 0.5 ? t : 1 - t) * 2 - 1 : 0.0;
-      if (opacity > 0) {
+      // Under the board: the interval each string plays.
+      for (var s = 0; s < 6; s++) {
+        final x = stringX(s);
+        final pc = to.pitchClasses[s];
+        if (pc == null) continue;
+        final i = chord.intervalOf(pc);
+        final root = i?.degree == 1;
         _text(
           canvas,
-          '${shown}fr',
-          Offset(labelW / 2 - 2, dotY(shown.toDouble())),
-          PcFonts.style(size: 13, color: Pc.muted.withValues(alpha: opacity.clamp(0, 1))),
+          chord.nameOf(pc),
+          Offset(x, boardRect.bottom + 14),
+          PcFonts.style(
+            size: 13,
+            weight: FontWeight.w500,
+            color: root ? Pc.text : Pc.text.withValues(alpha: 0.8),
+          ),
+          opacity: t,
+        );
+        _text(
+          canvas,
+          i?.label ?? '',
+          Offset(x, boardRect.bottom + 31),
+          PcFonts.style(size: 11, color: root ? Pc.accent : Pc.muted),
+          opacity: t,
         );
       }
     }
 
-    // Under the board: the interval each string plays.
-    for (var s = 0; s < 6; s++) {
-      final x = stringX(s);
-      final pc = to.pitchClasses[s];
-      if (pc == null) continue;
-      final i = chord.intervalOf(pc);
-      final root = i?.degree == 1;
-      _text(
+    final settled = topCache;
+    if (settled != null && t >= 1) {
+      settled.paint(
         canvas,
-        chord.nameOf(pc),
-        Offset(x, boardRect.bottom + 14),
-        PcFonts.style(
-          size: 13,
-          weight: FontWeight.w500,
-          color: root ? Pc.text : Pc.text.withValues(alpha: 0.8),
-        ),
-        opacity: t,
+        size,
+        pixelRatio,
+        (to.tab, to.capo, to.baseFret, chord.symbol, label, lefty),
+        top,
+        pad: 24,
       );
-      _text(
-        canvas,
-        i?.label ?? '',
-        Offset(x, boardRect.bottom + 31),
-        PcFonts.style(size: 11, color: root ? Pc.accent : Pc.muted),
-        opacity: t,
-      );
+    } else {
+      top(canvas);
     }
   }
 

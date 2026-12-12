@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../metronome/metronome.dart';
 import '../theme/parchord_theme.dart';
+import 'still_cache.dart';
 
 /// A wooden pyramid metronome, drawn in code.
 ///
@@ -17,8 +18,15 @@ class PendulumPainter extends CustomPainter {
     required this.angle,
     required this.flash,
     required this.accent,
+    this.cache,
+    this.pixelRatio = 1,
     super.repaint,
   });
+
+  /// Where to keep the case, scale and plinth between frames. Without one,
+  /// everything is drawn every time.
+  final StillCache? cache;
+  final double pixelRatio;
 
   final double bpm;
 
@@ -49,9 +57,67 @@ class PendulumPainter extends CustomPainter {
     return 0.86 - t * 0.62;
   }
 
+  /// Whether the scale number for [mark] sits where the weight passes.
+  bool underWeight(int mark, double h, Offset pivot, double armLen) {
+    final y = pivot.dy - armLen * weightAt(mark);
+    final wTop = pivot.dy - armLen * weightAt(bpm);
+    return y > wTop - h * 0.02 && y < wTop + h * 0.085;
+  }
+
+  void _number(Canvas canvas, int m, double w, double cx, double y) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$m',
+        style: PcFonts.style(size: w * 0.036, color: _bone.withValues(alpha: 0.7), height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset(cx + w * 0.035, y - tp.height / 2));
+    tp.dispose();
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    final cx = w / 2;
+    final pivot = Offset(cx, h * 0.8);
+    final armLen = pivot.dy - h * 0.1;
+    final c = cache;
+    if (c == null) {
+      _still(canvas, size, coverable: false);
+    } else {
+      // The case only changes with the tempo (the weight hides a different
+      // number), so it is drawn once per tempo and reused.
+      c.paint(
+        canvas,
+        size,
+        pixelRatio,
+        bpm,
+        (canvas) => _still(canvas, size, coverable: false),
+        pad: 24,
+      );
+    }
+    // The number under the weight shows only while the arm swings clear.
+    if (angle.abs() >= 0.25) _still(canvas, size, coverable: true, numbersOnly: true);
+    _moving(canvas, size, pivot, armLen);
+  }
+
+  /// The case, the tempo scale and the plinth. With [coverable], only the
+  /// scale number the weight passes over; otherwise every other part.
+  void _still(Canvas canvas, Size size, {required bool coverable, bool numbersOnly = false}) {
+    final w = size.width, h = size.height;
+    if (numbersOnly) {
+      final cx = w / 2;
+      final pivot = Offset(cx, h * 0.8);
+      final armLen = pivot.dy - h * 0.1;
+      const marks = [40, 60, 80, 100, 120, 160, 208];
+      for (final m in marks) {
+        if (underWeight(m, h, pivot, armLen)) {
+          _number(canvas, m, w, cx, pivot.dy - armLen * weightAt(m));
+        }
+      }
+      return;
+    }
     final cx = w / 2;
     final top = h * 0.04, bottom = h * 0.9;
     final topHalf = w * 0.13, bottomHalf = w * 0.4;
@@ -162,18 +228,10 @@ class PendulumPainter extends CustomPainter {
           ..strokeWidth = major ? 1.1 : 0.7
           ..color = _bone.withValues(alpha: major ? 0.75 : 0.35),
       );
-      // The weight covers the numbers it passes, so hide the one under it.
-      final wTop = pivot.dy - armLen * weightAt(bpm);
-      final covered = angle.abs() < 0.25 && y > wTop - h * 0.02 && y < wTop + h * 0.085;
-      if (major && !covered) {
-        final tp = TextPainter(
-          text: TextSpan(
-            text: '$m',
-            style: PcFonts.style(size: w * 0.036, color: _bone.withValues(alpha: 0.7), height: 1),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(cx + w * 0.035, y - tp.height / 2));
+      // The weight covers the numbers it passes, so the one under it is left
+      // to the moving layer, which hides it while the weight is over it.
+      if (major && (underWeight(m, h, pivot, armLen) == coverable)) {
+        _number(canvas, m, w, cx, y);
       }
     }
 
@@ -198,7 +256,10 @@ class PendulumPainter extends CustomPainter {
         ..strokeWidth = 1.2
         ..color = _brass.withValues(alpha: 0.55),
     );
+  }
 
+  void _moving(Canvas canvas, Size size, Offset pivot, double armLen) {
+    final w = size.width, h = size.height;
     // The arm.
     canvas.save();
     canvas.translate(pivot.dx, pivot.dy);
