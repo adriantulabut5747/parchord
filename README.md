@@ -12,7 +12,7 @@ Status: the tuner, the chord library, the metronome, tunings and capo, scales an
 | 1 (v1) | Chord library | Every chord in 17 types across 12 keys, with each shape up the neck, finger and note labels, and a strum you can hear. Runs on the phone. Built. |
 | 1 (v1) | Metronome | A wooden metronome whose weight slides with the tempo, tap tempo, accented or silent beats, and eighths, triplets or sixteenths, all made on the phone. Built. |
 | 1 (v1) | Alternate tunings and capo | Ten tunings in the tuner (standard, lowered, dropped, open and DADGAD), and a capo in the chord library that keeps the chord you hear and shows the shape your hand plays above the capo. Built. |
-| 1 (v1) | Scales and chord progressions | Nine scales in every key on a full neck, with the box you practise in lit and played up and down; eleven common progressions in any key, strummed round and round in time with the chord shapes changing as they play. Opened from Home. Built. |
+| 1 (v1) | Scales and chord progressions | Nine scales in every key on a full neck, with the box you practise in lit and played up and down; eleven common progressions in any key, strummed round and round in time with the chord shapes changing as they play. Opened from the Menu, and in the Tools tab. Built. |
 | 1 (v1) | Practice tracker | A session timer shown as a record that turns while you play, a ring that fills toward a daily goal, streaks (a day counts after five minutes), this week as level meters and the last twelve weeks as a grid, with Hum cheering you on. Kept in a small file on the phone; nothing leaves it. Built. |
 | 1 | Recorder and looper | A recorder with a live waveform, a level meter and a list of takes you can play, loop and delete (with undo), saved as WAV files on the phone. A looper drawn as a stomp pedal: stomp to record, stomp to close the loop, stomp again to stack layers, with a ring of lights showing where you are in the loop, undo, and a timing setting to line layers up on your phone. Takes made in the web preview are kept only until the page reloads. Built. |
 | 2 | Stem splitter | Splits a song from your phone into drums, bass, vocals and guitar with everything else, on the phone with the open HT-Demucs model (a one-time 166 MB download in the app). Then a mixer with the four parts drawn as lanes, a fader, mute and solo for each, a loop and one-tap play-along without any part. Android app only; songs are never uploaded. Built. |
@@ -97,9 +97,11 @@ The name, logo, every word, every picture and all the code. Morphy's logo, copy,
 ### App screens
 
 - **Tuner:** a huge note in Inter Tight, a thin tick meter with a glowing needle, six round string buttons (the picked one is the white pill), a "Listening" card, and a floating pill tab bar.
-- **Home:** the tools as big numbered rows (Tuner, Chords and Metronome ready, the rest marked Soon) and a "Tune up" pill button.
+- **Navigation:** a floating bar with Tools, Splitter, a raised Menu circle in the middle, Simulator and Player. The app opens on Menu. The hamburger at the top holds settings and about only.
+- **Menu:** Hum's hello, today's practice and streak, recent tools, favourites (starred on any tool) and every tool in a numbered grid, with Simulator and Player marked Soon, and a "Tune up" pill button.
+- **Tools:** the tuner, chords, metronome, scales, progressions, recorder and looper, picked from a row of pills in the header.
 - **Chords:** a big chord name, a rosewood neck with pearl block inlays and glass finger dots that slide up the neck between shapes, root and type pickers, a Fingers or Notes switch, and a search for typing a chord name. Tap the neck to strum it.
-- **Tempo:** a walnut pyramid metronome with a brass weight that sits higher for slow tempos and points at the tempo on its scale, the tempo with its Italian name, the beats of the bar (tap one for accent, normal or silent), subdivisions drawn as notes, tap tempo, a glass play button, and Hum nodding along. The tab bar is now Home, Tune, Chords and Tempo; the player stays on Home as Soon.
+- **Tempo:** a walnut pyramid metronome with a brass weight that sits higher for slow tempos and points at the tempo on its scale, the tempo with its Italian name, the beats of the bar (tap one for accent, normal or silent), subdivisions drawn as notes, tap tempo, a glass play button, and Hum nodding along.
 
 ### Mark and 3D
 

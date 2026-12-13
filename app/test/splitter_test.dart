@@ -235,7 +235,7 @@ void main() {
       expect(find.textContaining('Android app only'), findsOneWidget);
     });
 
-    testWidgets('home marks the splitter as app only on the web', (tester) async {
+    testWidgets('the Menu marks the splitter as app only on the web', (tester) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);

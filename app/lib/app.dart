@@ -5,9 +5,12 @@ import 'audio/mic_factory.dart';
 import 'audio/speaker.dart';
 import 'audio/speaker_factory.dart';
 import 'chords/chord_library.dart';
+import 'menu/menu_prefs.dart';
+import 'menu/tools.dart';
 import 'metronome/metronome.dart';
 import 'screens/chords_screen.dart';
-import 'screens/home_screen.dart';
+import 'screens/menu_screen.dart';
+import 'screens/soon_screen.dart';
 import 'screens/metronome_screen.dart';
 import 'practice/practice_log.dart';
 import 'screens/practice_screen.dart';
@@ -22,11 +25,14 @@ import 'recorder/looper.dart';
 import 'recorder/recorder.dart';
 import 'screens/looper_screen.dart';
 import 'screens/recorder_screen.dart';
+import 'pitch/notes.dart';
+import 'storage/app_settings.dart';
 import 'storage/store.dart';
 import 'theme/parchord_theme.dart';
 import 'tuner/tuner_controller.dart';
 import 'widgets/chrome.dart';
 import 'widgets/grain.dart';
+import 'widgets/nav.dart';
 import 'widgets/scene.dart';
 
 const appVersion = '1.0.0';
@@ -78,7 +84,8 @@ class ParchordApp extends StatelessWidget {
   }
 }
 
-/// The four tabs and the floating pill bar.
+/// The bottom bar's five places, with the Menu in the middle, and the
+/// hamburger's settings.
 class Shell extends StatefulWidget {
   const Shell({
     super.key,
@@ -102,9 +109,6 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  static const _tabs = ['Home', 'Tune', 'Chords', 'Tempo'];
-  static const _tune = 1;
-
   late final TunerController _tuner = TunerController(source: widget.source);
   final _chords = ChordLibrary();
   late final Metronome _metronome = Metronome(speaker: widget.speaker);
@@ -119,11 +123,24 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     clock: widget.now == null ? null : () => widget.now!,
   );
   late final Looper _looper = Looper(source: widget.source, speaker: widget.speaker);
+  late final MenuPrefs _menu = MenuPrefs(store: widget.store);
+  late final AppSettings _settings = AppSettings(
+    store: widget.store,
+    tuner: _tuner,
+    chords: _chords,
+  );
   // Made the first time the splitter opens, then kept, so a split carries on
   // while you use the rest of the app.
   SplitterController? _splitter;
-  int _tab = 0;
+
+  // The app opens on the Menu.
+  NavTab _tab = NavTab.menu;
+
+  /// The tool showing in the Tools tab.
+  ToolId _tool = ToolId.tuner;
   bool _foreground = true;
+
+  bool get _onTuner => _tab == NavTab.tools && _tool == ToolId.tuner;
 
   @override
   void initState() {
@@ -131,17 +148,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _practice.load();
     _recorder.load();
+    _menu.load();
+    _settings.load();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _settings.dispose();
     _tuner.dispose();
     _chords.dispose();
     _metronome.dispose();
     _practice.dispose();
     _recorder.dispose();
     _looper.dispose();
+    _menu.dispose();
     _splitter?.dispose();
     super.dispose();
   }
@@ -156,87 +177,121 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   /// The microphone runs only while the tuner is on screen.
   void _syncMic() {
-    if (_tab == _tune && _foreground) {
+    if (_onTuner && _foreground) {
       _tuner.start();
     } else {
       _tuner.stop();
     }
   }
 
-  void _select(int i) {
-    if (i == _tab) return;
-    setState(() => _tab = i);
+  /// One sound at a time: the metronome stops for tools that record or play.
+  void _quietFor(ToolId tool) {
+    if (tool == ToolId.recorder || tool == ToolId.looper || tool == ToolId.splitter) {
+      _metronome.stop();
+    }
+  }
+
+  void _select(NavTab tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
+    switch (tab) {
+      case NavTab.tools:
+        _quietFor(_tool);
+        _menu.opened(_tool);
+      case NavTab.splitter:
+        final engine = widget.splitter;
+        if (engine != null && _splitter == null) {
+          _splitter = SplitterController(engine: engine)..init();
+        }
+        _quietFor(ToolId.splitter);
+        _menu.opened(ToolId.splitter);
+      case NavTab.menu || NavTab.simulator || NavTab.player:
+        break;
+    }
     _syncMic();
   }
 
+  void _showTool(ToolId tool) {
+    if (_tab == NavTab.tools && _tool == tool) return;
+    setState(() => _tool = tool);
+    if (_tab == NavTab.tools) {
+      _quietFor(tool);
+      _menu.opened(tool);
+      _syncMic();
+    } else {
+      _select(NavTab.tools);
+    }
+  }
+
+  /// Opens a tool from the Menu, wherever it lives.
+  void _open(ToolId tool) {
+    switch (tool) {
+      case ToolId.practice:
+        _menu.opened(tool);
+        Navigator.of(context).push(ToolPage.route('Practice', PracticeScreen(log: _practice)));
+      case ToolId.splitter:
+        _select(NavTab.splitter);
+      case ToolId.simulator:
+        _select(NavTab.simulator);
+      case ToolId.player:
+        _select(NavTab.player);
+      default:
+        _showTool(tool);
+    }
+  }
+
+  Widget _toolBody(ToolId tool) => switch (tool) {
+    ToolId.tuner => TunerScreen(controller: _tuner),
+    ToolId.chords => ChordsScreen(library: _chords, speaker: widget.speaker),
+    ToolId.metronome => MetronomeScreen(metronome: _metronome),
+    ToolId.scales => ScalesScreen(speaker: widget.speaker),
+    ToolId.progressions => ProgressionsScreen(speaker: widget.speaker, metronome: _metronome),
+    ToolId.recorder => RecorderScreen(controller: _recorder),
+    ToolId.looper => LooperScreen(looper: _looper),
+    _ => const SizedBox.shrink(),
+  };
+
   @override
   Widget build(BuildContext context) {
+    const tools = ToolId.inToolsTab;
     final body = switch (_tab) {
-      0 => HomeScreen(
-        onTuneUp: () => _select(_tune),
-        onChords: () => _select(2),
-        onMetronome: () => _select(3),
-        onScales: () =>
-            Navigator.of(context)
-                .push(ToolPage.route('Scales', ScalesScreen(speaker: widget.speaker))),
-        onProgressions: () => Navigator.of(context).push(
-          ToolPage.route(
-            'Progressions',
-            ProgressionsScreen(speaker: widget.speaker, metronome: _metronome),
-          ),
-        ),
-        onPractice: () =>
-            Navigator.of(context).push(ToolPage.route('Practice', PracticeScreen(log: _practice))),
-        onRecorder: () {
-          // One sound at a time: the metronome and a take share the speaker.
-          _metronome.stop();
-          Navigator.of(context)
-              .push(ToolPage.route('Recorder', RecorderScreen(controller: _recorder)));
-        },
-        onLooper: () {
-          _metronome.stop();
-          Navigator.of(context).push(ToolPage.route('Looper', LooperScreen(looper: _looper)));
-        },
-        onSplitter: () {
-          _metronome.stop();
-          final engine = widget.splitter;
-          if (engine != null && _splitter == null) {
-            _splitter = SplitterController(engine: engine)..init();
-          }
-          Navigator.of(context)
-              .push(ToolPage.route('Splitter', SplitterScreen(controller: _splitter)));
-        },
+      NavTab.menu => MenuScreen(
+        prefs: _menu,
+        practice: _practice,
+        onOpen: _open,
         splitterAppOnly: widget.splitter == null,
         now: widget.now,
       ),
-      1 => TunerScreen(controller: _tuner),
-      2 => ChordsScreen(library: _chords, speaker: widget.speaker),
-      _ => MetronomeScreen(metronome: _metronome),
+      NavTab.tools => KeyedSubtree(key: ValueKey(_tool), child: _toolBody(_tool)),
+      NavTab.splitter => SplitterScreen(controller: _splitter),
+      NavTab.simulator => const SoonScreen(tool: ToolId.simulator),
+      NavTab.player => const SoonScreen(tool: ToolId.player),
     };
 
     return PopScope(
-      canPop: _tab == 0,
+      canPop: _tab == NavTab.menu,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _select(0);
+        if (!didPop) _select(NavTab.menu);
       },
       child: Scaffold(
         body: Stack(
           children: [
-            // Blue glow: under the meter on the tuner, behind the hero on home.
+            // Blue glow: under the meter on the tuner, behind the hero
+            // everywhere else.
             AnimatedPositioned(
               duration: const Duration(milliseconds: 400),
               curve: Curves.easeOutCubic,
               left: -80,
               right: -80,
-              top: _tab == _tune ? null : -160,
-              bottom: _tab == _tune ? -120 : null,
-              height: _tab == _tune ? 520 : 420,
+              top: _onTuner ? null : -160,
+              bottom: _onTuner ? -120 : null,
+              height: _onTuner ? 520 : 420,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 400),
                 child: BlueGlow(
-                  key: ValueKey(_tab == _tune),
-                  fromBottom: _tab == _tune,
-                  strength: _tab == _tune ? 0.42 : 0.16,
+                  key: ValueKey(_onTuner),
+                  fromBottom: _onTuner,
+                  strength: _onTuner ? 0.42 : 0.16,
                 ),
               ),
             ),
@@ -249,10 +304,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               height: 160,
               child: IgnorePointer(
                 child: AnimatedOpacity(
-                  opacity: _tab == _tune ? 0.8 : 0,
+                  opacity: _onTuner ? 0.8 : 0,
                   duration: const Duration(milliseconds: 400),
                   child: TickerMode(
-                    enabled: _tab == _tune,
+                    enabled: _onTuner,
                     child: ListenableBuilder(
                       listenable: _tuner,
                       builder: (context, _) => NightScene(
@@ -268,11 +323,26 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             SafeArea(
               child: Column(
                 children: [
-                  AppHeader(onSettings: () => _showSettings(context), onLogo: () => _select(0)),
+                  AppHeader(
+                    onSettings: () => _showSettings(context),
+                    onLogo: () => _select(NavTab.menu),
+                    middle: _tab == NavTab.tools
+                        ? ToolSwitcher(
+                            labels: [for (final t in tools) t.title],
+                            selected: tools.indexOf(_tool),
+                            onSelected: (i) => _showTool(tools[i]),
+                          )
+                        : null,
+                  ),
                   Expanded(child: body),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: PillNav(labels: _tabs, selected: _tab, onSelected: _select),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: MenuNav(selected: _tab, onSelected: _select),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -284,23 +354,52 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     );
   }
 
+  /// The hamburger: settings and about, nothing that the Menu already has.
   void _showSettings(BuildContext context) {
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 12),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: PcFonts.style(size: 13, color: Pc.muted, letterSpacingEm: 0.02)),
+      ),
+    );
+    Widget note(String text) =>
+        Text(text, style: PcFonts.style(size: 14, color: Pc.muted, height: 1.4));
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (context) => ListenableBuilder(
-        listenable: Listenable.merge([_tuner, _chords]),
+        listenable: Listenable.merge([_tuner, _chords, _practice]),
         builder: (context, _) => SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.zero,
-            child: Padding(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Settings', style: PcFonts.display(34)),
-                  const SizedBox(height: 24),
+                  heading('Tuner'),
+                  Text('Tuning', style: PcFonts.style(size: 17)),
+                  const SizedBox(height: 4),
+                  note(
+                    'The tuner opens on this one. You can still pick another on the tuner itself.',
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final t in Tunings.all)
+                        _Choice(
+                          label: t.name,
+                          selected: !_tuner.chromatic && _tuner.tuning.id == t.id,
+                          onTap: () => _tuner.setTuning(t),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
                   Row(
                     children: [
                       Expanded(child: Text('Reference pitch', style: PcFonts.style(size: 17))),
@@ -311,10 +410,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Most music uses 440 Hz. Change it to match a piano or a recording.',
-                    style: PcFonts.style(size: 14, color: Pc.muted),
-                  ),
+                  note('Most music uses 440 Hz. Change it to match a piano or a recording.'),
                   Slider(
                     value: _tuner.a4,
                     min: 430,
@@ -337,7 +433,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  const Divider(color: Pc.border, height: 32),
+                  heading('Chords'),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text('Left-handed chord shapes', style: PcFonts.style(size: 17)),
@@ -348,12 +444,92 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     value: _chords.lefty,
                     onChanged: _chords.setLefty,
                   ),
-                  const Divider(color: Pc.border, height: 32),
-                  Text(
-                    'parchord $appVersion. Everything works offline, and sound from the microphone stays on your phone.',
-                    style: PcFonts.style(size: 14, color: Pc.muted, height: 1.4),
+                  heading('Practice'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Daily goal', style: PcFonts.style(size: 17)),
+                            const SizedBox(height: 4),
+                            note('Hum counts your streak on days you play five minutes.'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      CircleIconButton(
+                        tooltip: 'Shorter daily goal',
+                        onPressed: () => _practice.setGoal(_practice.goalMinutes - 5),
+                        child: Text('−', style: PcFonts.style(size: 18)),
+                      ),
+                      Semantics(
+                        label: 'Daily goal ${_practice.goalMinutes} minutes',
+                        excludeSemantics: true,
+                        child: SizedBox(
+                          width: 64,
+                          child: Text(
+                            '${_practice.goalMinutes} min',
+                            textAlign: TextAlign.center,
+                            style: PcFonts.style(size: 17, color: Pc.accent),
+                          ),
+                        ),
+                      ),
+                      CircleIconButton(
+                        tooltip: 'Longer daily goal',
+                        onPressed: () => _practice.setGoal(_practice.goalMinutes + 5),
+                        child: Text('+', style: PcFonts.style(size: 18)),
+                      ),
+                    ],
                   ),
+                  heading('Privacy'),
+                  note(
+                    'The microphone is on only while the tuner is open or you are recording. '
+                    'Sound is analysed on your phone and never sent anywhere. Your practice log, '
+                    'takes and splits stay on this phone. The only download is the splitter’s '
+                    'model, once.',
+                  ),
+                  heading('About'),
+                  note('parchord $appVersion. Everything else works offline.'),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small pill to pick one of a few options, like a tuning.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? Pc.text : Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: selected ? Pc.text : Pc.border)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              label,
+              style: PcFonts.style(
+                size: 14,
+                weight: selected ? FontWeight.w500 : FontWeight.w400,
+                color: selected ? Pc.onAccent : Pc.muted,
               ),
             ),
           ),

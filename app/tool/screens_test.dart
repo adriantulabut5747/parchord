@@ -144,6 +144,10 @@ MemoryStore _practiceStore({required bool running}) {
     'peaks': wave(seed, 0.94),
   };
   final store = MemoryStore({
+    'menu.json': jsonEncode({
+      'recent': ['tuner', 'chords', 'looper'],
+      'favourites': ['tuner', 'chords', 'metronome', 'scales'],
+    }),
     'takes.json': jsonEncode([
       take(3, DateTime(2026, 12, 11, 20, 41), 74.2, 3),
       take(2, DateTime(2026, 12, 10, 22, 8), 31.6, 2),
@@ -193,11 +197,21 @@ Future<void> tap(WidgetTester t, Finder f, {int ms = 700}) async {
   }
 }
 
+/// Opens a tool in the Tools tab.
+Future<void> tool(WidgetTester t, String name) async {
+  await tap(t, find.bySemanticsLabel('Tools'));
+  await tap(t, find.bySemanticsLabel(name));
+}
+
 final scenes = <String, Scene>{
-  'home': (t, mic) async {},
-  'tuner-idle': (t, mic) async => tap(t, find.bySemanticsLabel('Tune')),
+  'menu': (t, mic) async {},
+  'menu-tools': (t, mic) async {
+    await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -560));
+    await t.pump(const Duration(milliseconds: 600));
+  },
+  'tuner-idle': (t, mic) async => tool(t, 'Tuner'),
   'tuner-flat': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Tune'));
+    await tool(t, 'Tuner');
     for (var i = 0; i < 16; i++) {
       mic.controller.add(pluck(detune(110, -18), length: 1024, offset: i * 1024));
       await t.pump(const Duration(milliseconds: 23));
@@ -205,46 +219,46 @@ final scenes = <String, Scene>{
     await t.pump(const Duration(milliseconds: 200));
   },
   'tuner-intune': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Tune'));
+    await tool(t, 'Tuner');
     for (var i = 0; i < 30; i++) {
       mic.controller.add(pluck(146.83, length: 1024, offset: i * 1024));
       await t.pump(const Duration(milliseconds: 23));
     }
     await t.pump(const Duration(milliseconds: 200));
   },
-  'chords': (t, mic) async => tap(t, find.bySemanticsLabel('Chords')),
+  'chords': (t, mic) async => tool(t, 'Chords'),
   'chords-bm7': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await tap(t, find.bySemanticsLabel('B'));
     await tap(t, find.bySemanticsLabel('minor seventh'));
   },
   'chords-fsharp-notes': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await tap(t, find.bySemanticsLabel(RegExp(r'^F♯')));
     await tap(t, find.bySemanticsLabel('Show notes on the dots'));
     await tap(t, find.byTooltip('Next shape'));
   },
   'chords-mid-slide': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await t.tap(find.byTooltip('Next shape'));
     await t.pump(const Duration(milliseconds: 120));
   },
   'chords-strum': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await tap(t, find.bySemanticsLabel('G'));
     await t.tap(find.bySemanticsLabel(RegExp('^G major,')));
     await t.pump(const Duration(milliseconds: 160));
     await t.pump(const Duration(milliseconds: 16));
   },
-  'metronome': (t, mic) async => tap(t, find.bySemanticsLabel('Tempo')),
+  'metronome': (t, mic) async => tool(t, 'Metronome'),
   'metronome-playing': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Tempo'));
+    await tool(t, 'Metronome');
     await tap(t, find.bySemanticsLabel('Beat 3, normal'));
     await tap(t, find.bySemanticsLabel('Eighths'));
     await tap(t, find.bySemanticsLabel('Start'), ms: 300);
   },
   'chords-capo': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await tap(t, find.bySemanticsLabel('A'));
     await tap(t, find.byTooltip('Capo up a fret'));
     await tap(t, find.byTooltip('Capo up a fret'));
@@ -252,7 +266,7 @@ final scenes = <String, Scene>{
     await t.pump(const Duration(milliseconds: 600));
   },
   'tunings': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Tune'));
+    await tool(t, 'Tuner');
     await tap(t, find.bySemanticsLabel(RegExp('^Tuning:')));
   },
   'scales': (t, mic) async => tap(t, find.bySemanticsLabel(RegExp(r'^Scales\.'))),
@@ -352,8 +366,16 @@ final scenes = <String, Scene>{
     await tap(t, find.text("Tap at the loop's end"), ms: 300);
   },
   'settings': (t, mic) async => tap(t, find.byTooltip('Settings')),
+  'settings-more': (t, mic) async {
+    await tap(t, find.byTooltip('Settings'));
+    await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -500));
+    await t.pump(const Duration(milliseconds: 600));
+  },
+  'simulator': (t, mic) async => tap(t, find.bySemanticsLabel('Simulator')),
+  'player': (t, mic) async => tap(t, find.bySemanticsLabel('Player')),
+  'splitter-tab': (t, mic) async => tap(t, find.bySemanticsLabel('Splitter'), ms: 900),
   'find': (t, mic) async {
-    await tap(t, find.bySemanticsLabel('Chords'));
+    await tool(t, 'Chords');
     await tap(t, find.byTooltip('Find a chord'));
     await t.enterText(find.byType(EditableText), 'F#m7');
     await t.pump(const Duration(milliseconds: 300));
@@ -379,7 +401,8 @@ void main() {
       if (only != null && !RegExp(only).hasMatch(name)) continue;
       if (s.key != 'phone' &&
           !const {
-            'home',
+            'menu',
+            'menu-tools',
             'tuner-intune',
             'chords',
             'chords-bm7',
