@@ -319,6 +319,13 @@ class Looper extends ChangeNotifier {
 
   bool _disposed = false;
 
+  // The pedal can stop the looper as the app closes, after a stop or clear
+  // that was already waiting on the microphone or speaker.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
     _disposed = true;

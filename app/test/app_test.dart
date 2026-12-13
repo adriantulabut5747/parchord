@@ -26,16 +26,128 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('home shows the greeting and the tools', (tester) async {
+  /// Taps a tool in the Tools tab's row, scrolling it into view first.
+  Future<void> chip(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.bySemanticsLabel(name));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel(name));
+    await tester.pump();
+  }
+
+  testWidgets('opens on the Menu with the greeting and every tool', (tester) async {
     final mic = FakeMic();
     await pumpApp(tester, mic);
     expect(find.text('Good evening. Hum is warmed up.'), findsOneWidget);
-    expect(find.text('Tuner'), findsOneWidget);
-    expect(find.text('Splitter'), findsOneWidget);
-    expect(find.text('Chords'), findsWidgets);
-    expect(find.text('Ready'), findsNWidgets(9));
-    expect(find.text('Soon'), findsNWidgets(1));
-    expect(mic.listens, 0, reason: 'the microphone stays off on home');
+    final menu = tester.getSemantics(find.bySemanticsLabel('Menu'));
+    expect(menu.flagsCollection.isSelected, ui.Tristate.isTrue);
+    for (final tab in ['Tools', 'Splitter', 'Simulator', 'Player']) {
+      expect(find.bySemanticsLabel(tab), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel(RegExp(r'^Practice today: 0 of 15 minutes')), findsOneWidget);
+    expect(find.bySemanticsLabel('Favourite: Tuner'), findsOneWidget);
+    expect(find.text('Recent'), findsNothing, reason: 'nothing opened yet');
+    for (final name in ['Tuner', 'Chords', 'Metronome', 'Scales', 'Progressions', 'Practice']) {
+      expect(find.bySemanticsLabel(RegExp('^$name\\. .* Ready\$')), findsOneWidget);
+    }
+    for (final name in ['Recorder', 'Looper', 'Splitter', 'Simulator', 'Player']) {
+      expect(find.bySemanticsLabel(RegExp('^$name\\.')), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel(RegExp(r'^Simulator\. .* Coming soon$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Player\. .* Coming soon$')), findsOneWidget);
+    expect(mic.listens, 0, reason: 'the microphone stays off on the Menu');
+  });
+
+  testWidgets('the bottom bar: Simulator and Player say soon, back returns to the Menu', (
+    tester,
+  ) async {
+    await pumpApp(tester, FakeMic());
+    await tester.tap(find.bySemanticsLabel('Simulator'));
+    await tester.pump();
+    expect(find.text('Simulator'), findsWidgets);
+    expect(find.text('Soon'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Player'));
+    await tester.pump();
+    expect(find.textContaining('lyrics and chords'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Splitter'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final splitter = tester.getSemantics(find.bySemanticsLabel('Splitter'));
+    expect(splitter.flagsCollection.isSelected, ui.Tristate.isTrue);
+
+    // The phone's back button goes to the Menu before it leaves the app.
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Every tool'), findsOneWidget);
+  });
+
+  testWidgets('a star keeps a tool in the favourites, and opened tools show as recent', (
+    tester,
+  ) async {
+    final store = MemoryStore();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ParchordApp(
+        source: FakeMic(),
+        speaker: SilentSpeaker(),
+        store: store,
+        now: DateTime(2026, 12, 11, 20),
+      ),
+    );
+    await tester.pump();
+    final star = find.byTooltip('Add Progressions to favourites');
+    await Scrollable.ensureVisible(tester.element(star), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(star);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Favourite: Progressions'), findsOneWidget);
+    expect(find.byTooltip('Remove Progressions from favourites'), findsOneWidget);
+    expect(store.files['menu.json'], contains('progressions'));
+
+    final row = find.bySemanticsLabel(RegExp(r'^Looper\.'));
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+    await tester.pump();
+    await tester.tap(row);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Stomp to record'), findsOneWidget);
+    final looper = tester.getSemantics(find.bySemanticsLabel('Looper'));
+    expect(looper.flagsCollection.isSelected, ui.Tristate.isTrue);
+
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.bySemanticsLabel('Recent: Looper'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Recent: Looper'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Stomp to record'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the microphone is on only while the tuner is on screen', (tester) async {
+    final mic = FakeMic();
+    await pumpApp(tester, mic);
+    await tester.tap(find.bySemanticsLabel('Favourite: Chords'));
+    await tester.pump();
+    expect(mic.listens, 0);
+    await chip(tester, 'Tuner');
+    await tester.pump();
+    expect(mic.listens, 1);
+    expect(mic.controller.hasListener, isTrue);
+    await chip(tester, 'Metronome');
+    expect(mic.controller.hasListener, isFalse);
+    await chip(tester, 'Tuner');
+    await tester.pump();
+    expect(mic.controller.hasListener, isTrue);
+    await tester.tap(find.bySemanticsLabel('Simulator'));
+    await tester.pump();
+    expect(mic.controller.hasListener, isFalse);
+    // Back to Tools opens the tuner where it was, and the microphone with it.
+    await tester.tap(find.bySemanticsLabel('Tools'));
+    await tester.pump();
+    await tester.pump();
+    expect(mic.controller.hasListener, isTrue);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Tune up opens the tuner and starts the microphone', (tester) async {
@@ -58,7 +170,7 @@ void main() {
     expect(find.text('Tighten A2 slowly, then pluck again.'), findsOneWidget);
 
     // Leaving the tuner stops the microphone.
-    await tester.tap(find.bySemanticsLabel('Home'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump();
     expect(mic.controller.hasListener, isFalse);
     await tester.pump(const Duration(seconds: 1));
@@ -67,7 +179,7 @@ void main() {
   testWidgets('asks for the microphone on the tuner', (tester) async {
     final mic = FakeMic(initial: MicPermission.notGranted);
     await pumpApp(tester, mic);
-    await tester.tap(find.bySemanticsLabel('Tune'));
+    await tester.tap(find.bySemanticsLabel('Tools'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Microphone is off'), findsOneWidget);
@@ -77,14 +189,14 @@ void main() {
     await tester.pump();
     expect(mic.listens, 1);
     expect(find.text('Pluck a string'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Home'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('tuning sheet switches to drop D', (tester) async {
     final mic = FakeMic();
     await pumpApp(tester, mic);
-    await tester.tap(find.bySemanticsLabel('Tune'));
+    await tester.tap(find.bySemanticsLabel('Tools'));
     await tester.pump();
     await tester.tap(find.bySemanticsLabel(RegExp('^Tuning: Standard')));
     await tester
@@ -98,16 +210,61 @@ void main() {
     await tester.tap(find.text('Drop D'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Drop D · D A D G B E'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Home'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('settings change the reference pitch', (tester) async {
-    await pumpApp(tester, FakeMic());
+  testWidgets('the hamburger holds settings and keeps them on the phone', (tester) async {
+    final store = MemoryStore();
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Future<void> open() async {
+      await tester.pumpWidget(
+        ParchordApp(
+          source: FakeMic(),
+          speaker: SilentSpeaker(),
+          store: store,
+          now: DateTime(2026, 12, 11, 20),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await open();
     await tester.tap(find.byTooltip('Settings'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('A4 = 440 Hz'), findsOneWidget);
     expect(find.text('Reset to 440 Hz'), findsOneWidget);
+    expect(find.text('Every tool'), findsOneWidget, reason: 'the sheet sits over the Menu');
+
+    await tester.ensureVisible(find.bySemanticsLabel('Drop D'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Drop D'));
+    await tester.pump();
+    expect(store.files['settings.json'], contains('drop-d'));
+
+    final longer = find.byTooltip('Longer daily goal');
+    await tester.ensureVisible(longer);
+    await tester.pump();
+    await tester.tap(longer);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Daily goal 20 minutes'), findsOneWidget);
+    expect(store.files[PracticeLog.fileName], contains('"goal":20'));
+    await tester.ensureVisible(find.text('Privacy'));
+    expect(find.textContaining('The microphone is on only while'), findsOneWidget);
+
+    // Opened again, the tuner starts on Drop D.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    await open();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Tools'));
+    await tester.pump();
+    expect(find.text('Drop D · D A D G B E'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('chords: pick a chord, switch shapes, find one and strum it', (tester) async {
@@ -120,7 +277,7 @@ void main() {
       ParchordApp(source: mic, speaker: speaker, now: DateTime(2026, 12, 11, 20)),
     );
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Chords').last);
+    await tester.tap(find.bySemanticsLabel('Favourite: Chords'));
     await tester.pumpAndSettle();
     expect(find.textContaining('C major', findRichText: true), findsOneWidget);
     expect(mic.listens, 0, reason: 'chords never use the microphone');
@@ -185,7 +342,9 @@ void main() {
       ParchordApp(source: FakeMic(), speaker: speaker, now: DateTime(2026, 12, 11, 20)),
     );
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Tempo').last);
+    await tester.ensureVisible(find.bySemanticsLabel('Favourite: Metronome'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Favourite: Metronome'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('96'), findsOneWidget);
     expect(find.textContaining('Moderato', findRichText: true), findsOneWidget);
@@ -241,9 +400,9 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.bySemanticsLabel('Play the scale up and down'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Tuner'), findsOneWidget);
+    expect(find.text('Every tool'), findsOneWidget);
   });
 
   testWidgets('progressions: loop in time, change key, stop', (tester) async {

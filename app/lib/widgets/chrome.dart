@@ -4,24 +4,27 @@ import '../theme/parchord_theme.dart';
 import 'grain.dart';
 import 'mark.dart';
 
-/// The top bar: the pick mark, the name and a settings button.
+/// The top bar: the pick mark, the name and the hamburger, which opens
+/// settings. With [middle], such as the Tools tab's row of tools, the name
+/// gives way to it and the pick mark stays.
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key, required this.onSettings, this.onLogo});
+  const AppHeader({super.key, required this.onSettings, this.onLogo, this.middle});
 
   final VoidCallback onSettings;
   final VoidCallback? onLogo;
+  final Widget? middle;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 64,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: EdgeInsets.only(left: 20, right: middle == null ? 20 : 12),
         child: Row(
           children: [
             Semantics(
               button: onLogo != null,
-              label: 'parchord home',
+              label: 'parchord menu',
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: onLogo,
@@ -29,20 +32,27 @@ class AppHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     const PickMark(size: 28),
-                    const SizedBox(width: 8),
-                    Text(
-                      'parchord',
-                      style: PcFonts.style(
-                        size: 20,
-                        weight: FontWeight.w500,
-                        letterSpacingEm: -0.03,
+                    if (middle == null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        'parchord',
+                        style: PcFonts.style(
+                          size: 20,
+                          weight: FontWeight.w500,
+                          letterSpacingEm: -0.03,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
             ),
-            const Spacer(),
+            if (middle == null)
+              const Spacer()
+            else ...[
+              const SizedBox(width: 6),
+              Expanded(child: middle!),
+            ],
             CircleIconButton(
               tooltip: 'Settings',
               onPressed: onSettings,
@@ -64,10 +74,11 @@ class _MenuLinesPainter extends CustomPainter {
       ..color = Pc.text
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round;
-    final y1 = size.height * 8 / 24, y2 = size.height * 16 / 24;
     final x1 = size.width * 4 / 24, x2 = size.width * 20 / 24;
-    canvas.drawLine(Offset(x1, y1), Offset(x2, y1), p);
-    canvas.drawLine(Offset(x1, y2), Offset(x2, y2), p);
+    for (final y in [6, 12, 18]) {
+      final dy = size.height * y / 24;
+      canvas.drawLine(Offset(x1, dy), Offset(x2, dy), p);
+    }
   }
 
   @override
@@ -196,67 +207,7 @@ class _ArrowPainter extends CustomPainter {
   bool shouldRepaint(_ArrowPainter oldDelegate) => false;
 }
 
-/// The floating pill tab bar at the bottom of every screen.
-class PillNav extends StatelessWidget {
-  const PillNav({
-    super.key,
-    required this.labels,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Pc.navGlass,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Pc.border),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) const SizedBox(width: 4),
-            Expanded(
-              child: Semantics(
-                selected: i == selected,
-                button: true,
-                label: labels[i],
-                excludeSemantics: true,
-                child: Material(
-                  color: i == selected ? Pc.text : Colors.transparent,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onSelected(i),
-                    child: Center(
-                      child: Text(
-                        labels[i],
-                        style: PcFonts.style(
-                          size: 15,
-                          weight: i == selected ? FontWeight.w500 : FontWeight.w400,
-                          color: i == selected ? Pc.onAccent : Pc.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A tool that opens from Home on its own page: a back button, the tool's
+/// A tool that opens from the Menu on its own page: a back button, the tool's
 /// name, the same glow and film grain as the tabs.
 class ToolPage extends StatelessWidget {
   const ToolPage({super.key, required this.title, required this.child});
