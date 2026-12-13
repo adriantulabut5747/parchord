@@ -1,0 +1,83 @@
+---
+// The tagline moment: a few large lines that light up word by word, in
+// reading order, as the section scrolls past a line on the screen.
+interface Props { lines: string[]; id?: string }
+const { lines, id = 'tagline' } = Astro.props;
+let n = 0;
+---
+<section class="tagline" aria-labelledby={id} data-tagline>
+  <!-- Six strings run behind the words and ring, low to high, as they light. -->
+  <svg class="strings" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+    {[0, 1, 2, 3, 4, 5].map((k) => <line x1="0" x2="1440" y1={10 + k * 20} y2={10 + k * 20} stroke-width={2.4 - k * 0.35} style={`--s:${k}`} />)}
+  </svg>
+  <div class="wrap">
+    <h2 id={id} class="heading-2 words">
+      {lines.map((line, k) => (
+        <>
+          {line.split(' ').map((w) => <span class="w" style={`--i:${n++}`}>{w} </span>)}
+          {k < lines.length - 1 && <br />}
+        </>
+      ))}
+    </h2>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-tagline]');
+  if (root) {
+    const text = root.querySelector<HTMLElement>('.words')!;
+    const words = [...text.querySelectorAll<HTMLElement>('.w')];
+    const strings = [...root.querySelectorAll<SVGLineElement>('.strings line')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) {
+      words.forEach((w) => w.classList.add('on'));
+      strings.forEach((l) => l.classList.add('on'));
+    } else {
+      root.classList.add('live');
+      let lit = 0;
+      let queued = false;
+      // How far the text has crossed a line 65% of the way down the screen
+      // decides how many words are lit. Lit words stay lit.
+      const update = () => {
+        queued = false;
+        const r = text.getBoundingClientRect();
+        const line = innerHeight * 0.65;
+        const p = (line - r.top) / Math.max(1, r.height);
+        const want = Math.max(0, Math.min(words.length, Math.ceil(p * words.length)));
+        while (lit < want) words[lit++].classList.add('on');
+        const rung = Math.floor((lit / words.length) * strings.length);
+        strings.forEach((l, k) => l.classList.toggle('on', k < rung));
+        if (lit === words.length) stop();
+      };
+      // One scroll listener, throttled to one run per frame, and only while
+      // the section is on screen.
+      const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+      let listening = false;
+      const start = () => { if (!listening) { listening = true; addEventListener('scroll', onScroll, { passive: true }); onScroll(); } };
+      const stop = () => { if (listening) { listening = false; removeEventListener('scroll', onScroll); } io.disconnect(); };
+      const io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) start();
+        else if (listening) { listening = false; removeEventListener('scroll', onScroll); }
+      });
+      io.observe(root);
+    }
+  }
+</script>
+
+<style>
+  .tagline { position: relative; isolation: isolate; padding-block: var(--sp-900); overflow: hidden; }
+  .strings { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: 120px; margin-top: -60px; z-index: -1; }
+  .strings line { stroke: #c3caff; opacity: 0.08; transition: opacity 500ms var(--ease); }
+  .strings line:global(.on) { opacity: 0.24; }
+  :global(html:not(.js)) .strings line { opacity: 0.2; }
+  .words { max-width: 680px; }
+  /* Words start muted, at about 30% of the text colour, and come up to
+     full one at a time. */
+  :global(.js) .tagline.live .w { opacity: 0.3; transition: opacity 500ms var(--ease); }
+  :global(.js) .tagline.live .w.on { opacity: 1; }
+  @media (max-width: 760px) {
+    .tagline { padding-block: var(--sp-800); }
+    .words :global(br) { display: none; }
+    .strings line:global(.on) { opacity: 0.16; }
+  }
+</style>

@@ -1,0 +1,9 @@
+---
+// One Phosphor icon, inline, coloured by currentColor.
+import { icons } from '../data/icons';
+interface Props { name: string; class?: string; size?: number }
+const { name, class: cls, size } = Astro.props;
+const body = icons[name];
+if (!body) throw new Error(`No icon called ${name}`);
+---
+<svg class:list={['icon', cls]} viewBox="0 0 256 256" aria-hidden="true" width={size} height={size} set:html={body} />

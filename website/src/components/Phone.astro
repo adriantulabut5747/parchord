@@ -1,6 +1,7 @@
 ---
-// A real app screen (rendered by app/tool/screens_test.dart) in a plain
-// phone frame.
+// A real app screen (rendered by app/tool/screens_test.dart) in a plain,
+// flat phone frame. Outer radius 24px with 8px of frame, so the screen gets
+// 24 minus 8: 16px.
 interface Props { shot: string; alt: string; eager?: boolean; class?: string; width?: number }
 const { shot, alt, eager = false, class: cls, width = 300 } = Astro.props;
 const base = import.meta.env.BASE_URL;
@@ -17,9 +18,9 @@ const base = import.meta.env.BASE_URL;
 <style>
   .phone {
     margin: 0; width: var(--w); max-width: 100%; aspect-ratio: 390 / 844;
-    border-radius: calc(var(--w) * 0.14); padding: calc(var(--w) * 0.028);
-    background: linear-gradient(160deg, #2c2e36, #121318 40%, #0b0c0f);
-    box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(243, 243, 241, .1);
+    border-radius: var(--r-3xl); padding: var(--sp-75);
+    background: var(--night); border: 1px solid var(--line-strong);
+    box-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.8);
   }
-  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * 0.115); background: #1c1d20; }
+  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-2xl); background: var(--bg); }
 </style>

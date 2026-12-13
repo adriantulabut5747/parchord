@@ -1,0 +1,150 @@
+---
+// Home's benefits: five outcomes, each backed by the tool that gives it.
+// On wide screens a phone beside the list shows the real screen for the row
+// you are on; on phones each row carries its own small screen.
+import Phone from './Phone.astro';
+const base = import.meta.env.BASE_URL;
+
+const rows = [
+  {
+    slug: 'tuner', shot: 'tuner', tool: 'Tuner',
+    title: 'In tune before the song starts',
+    body: 'Pluck a string and parchord names the note, shows the cents and tells you which way to turn the peg. Ten tunings, from Drop D to DADGAD.',
+  },
+  {
+    slug: 'chords', shot: 'chords', tool: 'Chords, scales, progressions',
+    title: 'Any chord shape in a few taps',
+    body: '204 chords across 12 keys and 17 types, every shape up the neck, with a strum you can hear. Nine scales and eleven progressions sit next door.',
+  },
+  {
+    slug: 'metronome', shot: 'metronome', tool: 'Metronome, practice tracker',
+    title: 'Steady time and a streak to keep',
+    body: 'Tap in a tempo, accent the beats you want, and let the tracker count a practice day once you play for five minutes.',
+  },
+  {
+    slug: 'looper', shot: 'looper', tool: 'Recorder, looper',
+    title: 'A backing loop you build yourself',
+    body: 'Record a take, or stomp the pedal to start a loop and stack more layers on top. Then solo over it.',
+  },
+  {
+    slug: 'splitter', shot: 'splitter', tool: 'Stem splitter',
+    title: 'Play along with the real record',
+    body: 'Split a song on your phone into drums, bass, vocals and guitar, then mute the guitar and take its place. In the Android app.',
+  },
+];
+---
+<section class="section benefits" aria-labelledby="benefits-title" data-benefits>
+  <div class="wrap">
+    <div class="section-head split" data-reveal>
+      <div>
+        <p class="eyebrow"><i></i>What you get</p>
+        <h2 id="benefits-title" class="heading-2">Five things your practice gets better at</h2>
+      </div>
+      <p class="body-7 lede-c">Every screen on this page is the real app. Eight tools sit behind these five, and the <a class="link" href={`${base}features/`}>features page</a> walks through each one.</p>
+    </div>
+
+    <div class="grid">
+      <ol class="rows">
+        {rows.map((r, k) => (
+          <li data-reveal>
+            <a class="row" href={`${base}features/#${r.slug}`} data-shot={r.shot}>
+              <span class="num caption-4">{String(k + 1).padStart(2, '0')}</span>
+              <span class="body">
+                <span class="tool caption-4">{r.tool}</span>
+                <span class="name heading-5">{r.title}</span>
+                <span class="line body-3">{r.body}</span>
+              </span>
+              <img class="thumb" src={`${base}shots/${r.shot}-sm.webp`} alt="" width="390" height="844" loading="lazy" decoding="async" />
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="stage" aria-hidden="true">
+        <div class="stick">
+          <Phone shot={rows[0].shot} alt="" width={280} class="live" />
+          <p class="now caption-4"><span data-now>01 · Tuner</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-benefits]');
+  if (root) {
+    const img = root.querySelector<HTMLImageElement>('.live img')!;
+    const now = root.querySelector<HTMLElement>('[data-now]')!;
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('.row')];
+    const base = img.src.replace(/[^/]+\.webp$/, '');
+    let current = rows[0];
+    rows[0].classList.add('on');
+    const show = (row: HTMLAnchorElement) => {
+      if (row === current) return;
+      current.classList.remove('on');
+      row.classList.add('on');
+      current = row;
+      const shot = row.dataset.shot!;
+      const next = new Image();
+      next.src = `${base}${shot}.webp`;
+      img.classList.add('swap');
+      (next.decode ? next.decode() : Promise.resolve()).catch(() => {}).then(() => {
+        // A later row may have taken over while this one was loading.
+        if (current !== row) return;
+        img.srcset = `${base}${shot}-sm.webp 390w, ${base}${shot}.webp 780w`;
+        img.src = `${base}${shot}.webp`;
+        img.classList.remove('swap');
+      });
+      now.textContent = `${row.querySelector('.num')!.textContent} · ${row.querySelector('.tool')!.textContent}`;
+    };
+    rows.forEach((r) => {
+      r.addEventListener('pointerenter', () => show(r));
+      r.addEventListener('focus', () => show(r));
+    });
+    // While scrolling, the row in the middle of the screen leads.
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) show(e.target as HTMLAnchorElement);
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    rows.forEach((r) => io.observe(r));
+  }
+</script>
+
+<style>
+  .lede-c { color: var(--text-2); max-width: 32em; }
+  .grid { display: grid; grid-template-columns: 1fr 320px; gap: var(--sp-900); align-items: start; }
+  .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .rows li { border-bottom: 1px solid var(--border); }
+  .row { display: grid; grid-template-columns: 48px 1fr; gap: var(--sp-200); align-items: baseline; padding: var(--sp-400) 0; text-decoration: none; }
+  .row .body { display: grid; gap: var(--sp-75); transition: transform 500ms var(--ease); }
+  .row.on .body { transform: translateX(var(--sp-75)); }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; transition: color 300ms var(--ease); }
+  .row.on .num { color: var(--accent); }
+  .tool { color: var(--muted); }
+  .name { color: var(--muted); transition: color 300ms var(--ease); }
+  .row.on .name, .row:hover .name { color: var(--text); }
+  .line { color: var(--muted); max-width: 34em; transition: color 300ms var(--ease); }
+  .row.on .line { color: var(--text-2); }
+  .thumb { display: none; }
+
+  .benefits { padding-top: var(--sp-900); }
+  .stage { align-self: stretch; }
+  .stick { position: sticky; top: var(--sp-900); display: grid; justify-items: center; gap: var(--sp-200); }
+  .stage :global(.live img) { transition: opacity 300ms var(--ease), transform 500ms var(--ease); }
+  .stage :global(.live img.swap) { opacity: 0.3; transform: scale(0.98); }
+  .now { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .stage { display: none; }
+    .row { grid-template-columns: 1fr 72px; column-gap: var(--sp-200); row-gap: var(--sp-75); align-items: start; padding: var(--sp-300) 0; }
+    .num { grid-column: 1; grid-row: 1; color: var(--accent); }
+    .body { grid-column: 1; grid-row: 2; }
+    .row.on .body { transform: none; }
+    .thumb { display: block; grid-column: 2; grid-row: 1 / span 2; width: 72px; height: auto; border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
+    .name { color: var(--text); }
+    .line { color: var(--text-2); }
+  }
+  @media (max-width: 760px) {
+    .benefits { padding-top: var(--sp-800); }
+    .name { font-size: 1.25rem; line-height: 1.75rem; }
+  }
+</style>

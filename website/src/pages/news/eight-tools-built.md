@@ -5,18 +5,18 @@ eyebrow: News · December 12, 2026
 heading: Eight tools built. Now for real phones.
 lede: parchord started as a tuner. Now the whole first toolkit and the stem splitter are built.
 date: 2026-12-12
-summary: The tuner, chords, metronome, tunings and capo, scales, practice tracker, recorder and looper, and an on-phone stem splitter.
+summary: The tuner, chords, metronome, tunings and capo, scales, practice tracker, recorder and looper, and a stem splitter that runs on the phone.
 ---
 
 ## What’s built
 
-- **Tuner.** Pitch detection written for parchord, tested against well-known tuners and holding up in noise, soft plucks and mains hum.
+- **Tuner.** Pitch detection written for parchord, tested against well known tuners and holding up in noise, soft plucks and mains hum.
 - **Chords.** 204 chords, every shape up the neck, and a strum you can hear, made on the phone without any recordings.
 - **Metronome.** A walnut metronome with a sliding brass weight, tap tempo and accents.
 - **Tunings and capo.** Ten tunings, and a capo that shows the shape your hand plays.
 - **Scales and progressions.** Nine scales on a full neck and eleven progressions in any key.
-- **Practice tracker.** A turning record, a daily goal, streaks and a twelve-week grid.
-- **Recorder and looper.** Takes with a live waveform, and a stomp-pedal looper.
+- **Practice tracker.** A turning record, a daily goal, streaks and a twelve week grid.
+- **Recorder and looper.** Takes with a live waveform, and a stomp pedal looper.
 - **Stem splitter.** Songs split into four parts on the phone with the open HT-Demucs model, then a mixer to play along. Android app only.
 
 ## What’s next

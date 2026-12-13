@@ -1,22 +1,26 @@
 ---
 import '../styles/global.css';
 import Mark from '../components/Mark.astro';
+import Icon from '../components/Icon.astro';
 import { previewUrl, repoUrl } from '../data/tools';
 
-interface Props { title?: string; description?: string; page?: string }
+interface Props { title?: string; description?: string; page?: string; noindex?: boolean }
 const {
   title,
-  description = 'parchord is a free guitar app: a tuner, every chord, a metronome, scales, a practice tracker, a looper and a stem splitter. It runs on your phone with no account.',
+  description = 'parchord is a free guitar app for Android: a tuner, 204 chords, a metronome, scales, a practice tracker, a looper and a stem splitter. It runs offline, with no account and no ads.',
   page = '',
+  noindex = false,
 } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const fullTitle = title ? `${title} · parchord` : 'parchord · tune up, then play';
+const fullTitle = title ? `${title} · parchord` : 'parchord · free guitar tuner, chords and practice app';
 const nav = [
+  ['', 'Home'],
   ['features', 'Features'],
   ['roadmap', 'Roadmap'],
   ['news', 'News'],
   ['support', 'Support'],
 ];
+const here = (href: string) => (page === href || (href === '' && page === 'home') ? 'page' : undefined);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -26,40 +30,49 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#1c1d20" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#000000" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="parchord" />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(`${base}og.jpg`, Astro.site)} />
+    <meta property="og:image:alt" content="parchord, a guitar app with a tuner, chords and a looper" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <script is:inline>document.documentElement.classList.add('js')</script>
+    <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to the page</a>
+    <a class="skip button-sm" href="#main">Skip to content</a>
+
     <header class="top">
-      <div class="wrap top-row">
-        <a class="brand" href={base} aria-label="parchord home">
-          <Mark size={26} />
+      <nav class="bar" aria-label="Main">
+        <a class="brand title-2" href={base} aria-label="parchord home">
+          <Mark size={24} />
           <span>parchord</span>
         </a>
-        <nav class="nav" aria-label="Main">
-          {nav.map(([href, label]) => (
-            <a href={`${base}${href}/`} aria-current={page === href ? 'page' : undefined}>{label}</a>
+        <div class="links">
+          {nav.slice(1).map(([href, label]) => (
+            <a class="title-4" href={`${base}${href}/`} aria-current={here(href)}>{label}</a>
           ))}
-        </nav>
-        <a class="btn get" href={`${base}download/`}>Get the app</a>
-        <details class="menu">
-          <summary aria-label="Menu"><span></span><span></span></summary>
-          <div class="menu-sheet">
-            {nav.map(([href, label]) => (
-              <a href={`${base}${href}/`} aria-current={page === href ? 'page' : undefined}>{label}</a>
-            ))}
-            <a href={`${base}download/`}>Get the app</a>
-          </div>
-        </details>
+        </div>
+        <a class="btn btn-main btn-sm get" href={`${base}download/`}>Get the app</a>
+        <button class="toggle" type="button" aria-expanded="false" aria-controls="menu" data-toggle>
+          <span class="visually-hidden" data-toggle-label>Open menu</span>
+          <span class="line l1" aria-hidden="true"></span><span class="line l2" aria-hidden="true"></span>
+        </button>
+      </nav>
+      <div class="sheet" id="menu" data-sheet hidden>
+        <ul>
+          {nav.map(([href, label], k) => (
+            <li style={`--k:${k}`}><a class="heading-4" href={href ? `${base}${href}/` : base} aria-current={here(href)}>{label}</a></li>
+          ))}
+          <li style={`--k:${nav.length}`}>
+            <a class="btn btn-main" href={`${base}download/`}>Get the free app <Icon name="arrow-right" /></a>
+          </li>
+        </ul>
       </div>
     </header>
 
@@ -70,38 +83,38 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <footer class="foot">
       <div class="wrap foot-grid">
         <div class="foot-brand">
-          <a class="brand" href={base}><Mark size={30} /><span>parchord</span></a>
-          <p class="muted small">A guitar app that runs on your phone. Free, with no account and no ads.</p>
+          <a class="brand title-2" href={base}><Mark size={28} /><span>parchord</span></a>
+          <p class="body-6">A guitar app that runs on your phone. Free, with no account and no ads.</p>
         </div>
         <div class="foot-cols">
           <div>
-            <h2 class="tiny muted">App</h2>
-            <a href={`${base}features/`}>Features</a>
-            <a href={`${base}download/`}>Download</a>
-            <a href={previewUrl}>Web preview</a>
+            <h2 class="caption-4">App</h2>
+            <a class="body-6" href={`${base}features/`}>Features</a>
+            <a class="body-6" href={`${base}download/`}>Download</a>
+            <a class="body-6" href={previewUrl}>Web preview</a>
           </div>
           <div>
-            <h2 class="tiny muted">About</h2>
-            <a href={`${base}roadmap/`}>Roadmap</a>
-            <a href={`${base}news/`}>News</a>
-            <a href={repoUrl}>Source on GitHub</a>
+            <h2 class="caption-4">About</h2>
+            <a class="body-6" href={`${base}roadmap/`}>Roadmap</a>
+            <a class="body-6" href={`${base}news/`}>News</a>
+            <a class="body-6" href={repoUrl}>Source on GitHub</a>
           </div>
           <div>
-            <h2 class="tiny muted">Help</h2>
-            <a href={`${base}support/`}>Support</a>
-            <a href={`${base}privacy/`}>Privacy policy</a>
-            <a href={`${base}terms/`}>Terms of use</a>
+            <h2 class="caption-4">Help</h2>
+            <a class="body-6" href={`${base}support/`}>Support</a>
+            <a class="body-6" href={`${base}privacy/`}>Privacy policy</a>
+            <a class="body-6" href={`${base}terms/`}>Terms of use</a>
           </div>
         </div>
       </div>
-      <div class="wrap foot-base tiny muted">
+      <div class="wrap foot-base caption-5">
         <span>© 2026 parchord</span>
-        <span>Set in Inter Tight. No cookies, no trackers on this site.</span>
+        <span>No cookies and no trackers on this site.</span>
       </div>
     </footer>
 
     <script>
-      // Fade sections in as they arrive. Cheap: one observer, no scroll handler.
+      // Sections rise into place once as they arrive. One observer, no scroll handler.
       const els = document.querySelectorAll('[data-reveal]');
       if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries) => {
@@ -110,60 +123,108 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         els.forEach((el) => io.observe(el));
       } else els.forEach((el) => el.classList.add('in'));
 
-      // Close the phone menu when a link in it is used or Escape is pressed.
-      const menu = document.querySelector<HTMLDetailsElement>('.menu');
-      menu?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) menu.open = false; });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu) menu.open = false; });
+      // The phone menu: a full height panel whose links arrive one by one.
+      const toggle = document.querySelector<HTMLButtonElement>('[data-toggle]');
+      const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+      const label = document.querySelector<HTMLElement>('[data-toggle-label]');
+      if (toggle && sheet && label) {
+        let closing = 0;
+        const set = (open: boolean) => {
+          toggle.setAttribute('aria-expanded', String(open));
+          label.textContent = open ? 'Close menu' : 'Open menu';
+          document.documentElement.classList.toggle('menu-open', open);
+          clearTimeout(closing);
+          if (open) {
+            sheet.hidden = false;
+            requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('open')));
+          } else {
+            sheet.classList.remove('open');
+            closing = window.setTimeout(() => { sheet.hidden = true; }, 300);
+          }
+        };
+        toggle.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+        sheet.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) set(false); });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') { set(false); toggle.focus(); }
+        });
+        matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) set(false); });
+      }
     </script>
   </body>
 </html>
 
 <style>
-  .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--text); color: var(--on-accent); padding: 10px 16px; border-radius: 999px; text-decoration: none; }
-  .skip:focus { top: 12px; }
+  .skip { position: fixed; left: var(--sp-100); top: var(--sp-100); z-index: 60; background: var(--text); color: #000; padding: var(--sp-75) var(--sp-100); border-radius: var(--r-full); text-decoration: none; transform: translateY(-200%); transition: transform 300ms var(--ease); }
+  .skip:focus { transform: none; }
 
-  .top { position: sticky; top: 0; z-index: 20; background: rgba(28, 29, 32, 0.96); border-bottom: 1px solid transparent; }
-  @supports (animation-timeline: scroll()) {
-    .top { animation: top-line linear both; animation-timeline: scroll(); animation-range: 0 80px; }
-    @keyframes top-line { to { border-bottom-color: rgba(243, 243, 241, 0.08); background: rgba(21, 22, 28, 0.94); } }
+  /* A compact bar that floats off the top edge, centred and sized to its
+     content, on a translucent surface over a blur. */
+  .top { position: fixed; top: var(--sp-200); left: 0; right: 0; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+  .bar {
+    pointer-events: auto; position: relative; z-index: 2;
+    display: flex; align-items: center; gap: var(--sp-300);
+    padding: var(--sp-75) var(--sp-75) var(--sp-75) var(--sp-200);
+    border-radius: var(--r-full); border: 1px solid var(--border);
+    background: rgba(24, 24, 24, 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
   }
-  .top-row { display: flex; align-items: center; gap: var(--s7); height: 72px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 20px; letter-spacing: -0.03em; }
-  .brand :global(svg) { transition: transform .5s var(--ease); }
+  .brand { display: inline-flex; align-items: center; gap: var(--sp-75); text-decoration: none; letter-spacing: -0.02em; }
+  .brand :global(svg) { transition: transform 500ms var(--ease); }
   .brand:hover :global(svg) { transform: rotate(-14deg); }
-  .nav { display: flex; gap: 4px; margin-left: auto; }
-  .nav a { padding: 10px 14px; border-radius: 999px; text-decoration: none; color: #c9cad0; font-size: 15px; transition: color .2s, background-color .2s; }
-  .nav a:hover { color: var(--text); background: rgba(243, 243, 241, 0.06); }
-  .nav a[aria-current='page'] { color: var(--text); background: rgba(243, 243, 241, 0.08); }
-  .get { --h: 44px; font-size: 15px; padding-inline: 18px; background: var(--text); color: var(--on-accent); border-color: var(--text); }
-  .get:hover { background: #fff; }
+  .links { display: flex; gap: var(--sp-25); }
+  .links a { padding: var(--sp-75) var(--sp-100); border-radius: var(--r-full); text-decoration: none; color: var(--text-2); transition: color 300ms var(--ease), background-color 300ms var(--ease); }
+  .links a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+  .links a[aria-current='page'] { color: var(--text); background: rgba(255, 255, 255, 0.1); }
 
-  .menu { display: none; margin-left: auto; position: relative; }
-  .menu summary { list-style: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-content: center; gap: 6px; cursor: pointer; }
-  .menu summary::-webkit-details-marker { display: none; }
-  .menu summary span { display: block; width: 18px; height: 1.5px; background: var(--text); transition: transform .3s var(--ease); }
-  .menu[open] summary span:first-child { transform: translateY(3.75px) rotate(45deg); }
-  .menu[open] summary span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
-  .menu-sheet { position: absolute; right: 0; top: 58px; width: min(78vw, 300px); padding: 10px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-1); display: grid; }
-  .menu-sheet a { padding: 14px 16px; border-radius: 14px; text-decoration: none; font-size: 18px; }
-  .menu-sheet a:hover, .menu-sheet a[aria-current='page'] { background: rgba(243, 243, 241, 0.06); }
-  .menu-sheet a:last-child { margin-top: 6px; background: var(--text); color: var(--on-accent); text-align: center; border-radius: 999px; }
+  .toggle { display: none; position: relative; width: 40px; height: 40px; border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .toggle::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+  .toggle .line { position: absolute; left: 11px; right: 11px; height: 2px; border-radius: var(--r-full); background: currentColor; transition: transform 500ms var(--ease); }
+  .toggle .l1 { top: 15px; }
+  .toggle .l2 { top: 21px; }
+  .toggle[aria-expanded='true'] .l1 { transform: translateY(3px) rotate(45deg); }
+  .toggle[aria-expanded='true'] .l2 { transform: translateY(-3px) rotate(-45deg); }
+
+  /* The phone menu: the full height of the screen, base surface over a strong blur. */
+  .sheet {
+    position: fixed; inset: 0; z-index: 1; pointer-events: auto;
+    background: rgba(24, 24, 24, 0.94); -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+    padding: var(--sp-900) var(--sp-300) var(--sp-500);
+    opacity: 0; transition: opacity 300ms var(--ease);
+    overflow-y: auto;
+  }
+  .sheet.open { opacity: 1; }
+  .sheet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-75); }
+  .sheet li { opacity: 0; transform: translateY(24px); transition: opacity 500ms var(--ease), transform 500ms var(--ease); transition-delay: min(calc(var(--k) * 60ms), 400ms); }
+  .sheet.open li { opacity: 1; transform: none; }
+  .sheet li a:not(.btn) { display: block; padding: var(--sp-75) 0; text-decoration: none; color: var(--text-2); }
+  .sheet li a[aria-current='page'] { color: var(--text); }
+  .sheet li a[aria-current='page']::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: var(--sp-100); border-radius: var(--r-full); background: var(--accent); vertical-align: middle; }
+  .sheet .btn { margin-top: var(--sp-300); }
+  :global(html.menu-open) { overflow: hidden; }
+
   @media (max-width: 900px) {
-    .nav, .get { display: none; }
-    .menu { display: block; }
+    .top { left: var(--sp-200); right: var(--sp-200); }
+    .bar { width: 100%; justify-content: space-between; gap: var(--sp-100); }
+    .links { display: none; }
+    .get { margin-left: auto; }
+    .toggle { display: block; }
+  }
+  @media (min-width: 901px) { .sheet { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet li { transform: none; transition: opacity 300ms var(--ease); transition-delay: 0ms; }
   }
 
-  .foot { border-top: 1px solid var(--border); padding: 72px 0 36px; background: var(--night); }
-  .foot-grid { display: grid; grid-template-columns: 1.2fr 2fr; gap: 48px; }
-  .foot-brand p { max-width: 22em; margin-top: 14px; }
-  .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  .foot-cols h2 { margin: 0 0 12px; font-weight: 400; letter-spacing: 0.02em; line-height: 1.4; }
-  .foot-cols a { display: block; padding: 7px 0; text-decoration: none; color: #d7d8dd; font-size: 15px; }
+  .foot { border-top: 1px solid var(--border); padding: var(--sp-800) 0 var(--sp-400); background: var(--night); }
+  .foot-grid { display: grid; grid-template-columns: 1.2fr 2fr; gap: var(--sp-600); }
+  .foot-brand p { max-width: 22em; margin: var(--sp-200) 0 0; color: var(--muted); }
+  .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-300); }
+  .foot-cols h2 { margin: 0 0 var(--sp-100); color: var(--muted); }
+  .foot-cols a { display: block; padding: var(--sp-75) 0; text-decoration: none; color: var(--text-2); transition: color 300ms var(--ease); }
   .foot-cols a:hover { color: var(--accent); }
-  .foot-base { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .foot-base { display: flex; justify-content: space-between; gap: var(--sp-200); flex-wrap: wrap; margin-top: var(--sp-700); padding-top: var(--sp-300); border-top: 1px solid var(--border); color: var(--muted); }
   @media (max-width: 760px) {
     .foot-grid { grid-template-columns: 1fr; }
     .foot-cols { grid-template-columns: repeat(2, 1fr); }
-    .foot-cols a { padding: 10px 0; }
+    .foot-cols a { padding: var(--sp-100) 0; }
   }
 </style>

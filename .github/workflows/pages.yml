@@ -56,6 +56,9 @@ jobs:
         run: |
           touch .nojekyll
           cp index.html 404.html
+          # Send misses under /site/ to the website's own 404 page; GitHub Pages
+          # only serves the root 404.html, which is the app's.
+          grep -q site-404 404.html || sed -i 's#<head>#<head><script id="site-404">if(location.pathname.indexOf("/parchord/site/")===0)location.replace("/parchord/site/404.html")</script>#' 404.html
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

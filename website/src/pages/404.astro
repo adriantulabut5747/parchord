@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Hum from '../components/Hum.astro';
+import Icon from '../components/Icon.astro';
+const base = import.meta.env.BASE_URL;
+---
+<Base title="Page not found" description="This page isn’t on the parchord site." noindex>
+  <section class="nf">
+    <div class="wrap nf-inner">
+      <Hum size={112} mood="flat" />
+      <p class="eyebrow"><i></i>404</p>
+      <h1 class="heading-2">This string isn’t on the neck</h1>
+      <p class="body-7">The page you asked for isn’t here. It may have moved, or the link may be off by a fret.</p>
+      <div class="go">
+        <a class="btn btn-main" href={base}>Back to the home page <Icon name="arrow-right" /></a>
+        <a class="link body-6" href={`${base}support/`}>Get help</a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf { padding: calc(var(--sp-900) + var(--sp-700)) 0 var(--sp-900); }
+  .nf-inner { display: grid; justify-items: center; text-align: center; gap: var(--sp-300); }
+  .nf-inner h1 { max-width: 680px; }
+  .nf-inner p { margin: 0; }
+  .nf-inner .body-7 { color: var(--text-2); max-width: 30em; }
+  .go { display: flex; align-items: center; gap: var(--sp-300); flex-wrap: wrap; justify-content: center; }
+</style>

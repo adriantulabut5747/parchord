@@ -1,6 +1,7 @@
 ---
 import Page from '../layouts/Page.astro';
 import Hum from '../components/Hum.astro';
+import Icon from '../components/Icon.astro';
 import { issuesUrl, previewUrl } from '../data/tools';
 const base = import.meta.env.BASE_URL;
 
@@ -9,7 +10,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     title: 'Tuning',
     items: [
       { q: 'The tuner doesn’t react when I play.', a: 'parchord needs the microphone. On Android, open Settings, then Apps, parchord, Permissions, and allow Microphone. In the web preview, allow the microphone from the lock or settings icon in the address bar, then reload. Play one string at a time, close to the phone.' },
-      { q: 'Which way do I turn the peg?', a: 'If the needle sits left of the middle and Hum sinks and frowns, the string is flat: tighten it to raise the pitch. Right of the middle, with Hum stretched tall and wide-eyed, means sharp: loosen it. When Hum glows and smiles, you’re in tune.' },
+      { q: 'Which way do I turn the peg?', a: 'If the needle sits left of the middle and Hum sinks and frowns, the string is flat: tighten it to raise the pitch. Right of the middle, with Hum stretched tall and eyes wide, means sharp: loosen it. When Hum glows and smiles, you’re in tune.' },
       { q: 'How accurate is it?', a: 'In tests on clean plucked notes the tuner reads within about a cent, which is finer than most ears can hear. In a noisy room the low strings can wobble a little, so tune somewhere quiet when it matters.' },
       { q: 'Can I tune to Drop D or open G?', a: 'Yes. The tuner has ten tunings: standard, half and whole step down, Drop D, Drop C, open G, D, E and C, and DADGAD. You can also move the A4 reference away from 440 Hz, or switch to chromatic mode.' },
     ],
@@ -18,7 +19,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     title: 'Stem splitter',
     items: [
       { q: 'Why does the splitter download 166 MB?', a: 'Splitting runs on your phone with HT-Demucs, an open model. The app downloads it once, when you set the splitter up, so the app itself stays small. You can remove it from the splitter screen any time.' },
-      { q: 'How long does a split take?', a: 'Several minutes for a four-minute song on most phones, longer on older ones. It runs with a progress notification, so you can leave the app while it works.' },
+      { q: 'How long does a split take?', a: 'Several minutes for a four minute song on most phones, longer on older ones. It runs with a progress notification, so you can leave the app while it works.' },
       { q: 'Is my song uploaded anywhere?', a: 'No. The song is split on your phone and the parts are saved there.' },
       { q: 'Why isn’t the splitter in the web preview?', a: 'It needs the phone’s own audio decoding and a large model, so it’s in the Android app only.' },
     ],
@@ -26,7 +27,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
   {
     title: 'The app',
     items: [
-      { q: 'Does parchord work offline?', a: 'Yes. Everything works without a connection. The only time it goes online is the one-time splitter download.' },
+      { q: 'Does parchord work offline?', a: 'Yes. Everything works without a connection. The only time it goes online is the splitter’s single download.' },
       { q: 'Is there an iPhone version?', a: 'Not yet. Android comes first and iPhone later from the same code. Meanwhile the web preview runs in the browser on any phone.' },
       { q: 'Where are my recordings?', a: 'In parchord’s own storage on your phone, listed on the recorder screen. You can play, loop and delete them there. Uninstalling parchord deletes them.' },
       { q: 'Does it cost anything?', a: 'No. No account, no ads and nothing to buy.' },
@@ -53,9 +54,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
       <Hum size={92} mood="listening" />
       <h2 class="h3">Still stuck?</h2>
       <p>Open an issue on GitHub with your phone model and what you tried. Bug reports and ideas are both welcome.</p>
-      <a class="btn btn-main" href={issuesUrl}>Open an issue
-        <span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
-      </a>
+      <a class="btn btn-main" href={issuesUrl}>Open an issue <Icon name="arrow-right" /></a>
       <p class="tiny muted">Issues on GitHub are public, so leave out anything private. Read how parchord treats your data in the <a href={`${base}privacy/`}>privacy policy</a>.</p>
     </aside>
   </div>
@@ -64,7 +63,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
 <style>
   .sup { display: grid; grid-template-columns: 1fr 340px; gap: clamp(40px, 7vw, 110px); align-items: start; }
   .faq { display: grid; gap: 48px; }
-  .faq h2 { margin: 0 0 6px; letter-spacing: .1em; text-transform: uppercase; }
+  .faq h2 { margin: 0 0 var(--sp-75); font-weight: 500; }
   details { border-bottom: 1px solid var(--border); }
   summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 0; font-size: clamp(18px, 1.8vw, 21px); letter-spacing: -0.015em; min-height: 48px; }
   summary::-webkit-details-marker { display: none; }

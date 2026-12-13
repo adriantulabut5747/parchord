@@ -1,8 +1,10 @@
 ---
 // The home page hero: the app's night scene (a forest of guitar headstocks
-// under a vinyl moon) with six strings across it that you can play.
+// under a vinyl moon), the tuner screen, and six strings across the bottom
+// that you can play. Everything here is flat colour: no background gradients.
 import Hum from './Hum.astro';
-import { previewUrl } from '../data/tools';
+import Phone from './Phone.astro';
+import Icon from './Icon.astro';
 const base = import.meta.env.BASE_URL;
 
 // A tiny seeded random, so the scene is the same on every build.
@@ -29,47 +31,34 @@ function forest(count: number, yBase: number, scaleMin: number, scaleMax: number
 }
 const back = forest(18, 905, 0.62, 0.95);
 const front = forest(12, 930, 0.9, 1.3);
-const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd() * 560, r: 0.5 + rnd() * 1.1, o: 0.25 + rnd() * 0.6 }));
+// Stars keep to the sky above the trees and clear of the words on the left.
+const stars = Array.from({ length: 70 }, () => ({ x: rnd() * 1440, y: 30 + rnd() * 560, r: 0.5 + rnd() * 1, o: 0.15 + rnd() * 0.35 }))
+  .filter((s) => !(s.x > 120 && s.x < 900 && s.y > 150 && s.y < 640));
 ---
 <section class="hero" data-hero aria-labelledby="hero-title">
   <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <radialGradient id="sky" cx="72%" cy="20%" r="70%">
-        <stop offset="0" stop-color="#2a3170" /><stop offset=".38" stop-color="#1b1e3a" /><stop offset="1" stop-color="#1c1d20" stop-opacity="0" />
-      </radialGradient>
-      <radialGradient id="label" cx="40%" cy="35%" r="70%">
-        <stop offset="0" stop-color="#c3caff" /><stop offset=".6" stop-color="#7884ff" /><stop offset="1" stop-color="#3446f0" />
-      </radialGradient>
-      <radialGradient id="moonglow"><stop offset="0" stop-color="#3446f0" stop-opacity=".45" /><stop offset="1" stop-color="#3446f0" stop-opacity="0" /></radialGradient>
-      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#1c1d20" stop-opacity="0" /><stop offset=".55" stop-color="#121318" /><stop offset="1" stop-color="#101116" />
-      </linearGradient>
-      <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#0c0d11" /><stop offset=".5" stop-color="#14151b" /><stop offset="1" stop-color="#0c0d11" />
-      </linearGradient>
-    </defs>
-    <rect width="1440" height="900" fill="url(#sky)" />
-    <g fill="#e9eaff">
+    <g fill="#ffffff">
       {stars.map((s) => <circle cx={s.x.toFixed(1)} cy={s.y.toFixed(1)} r={s.r.toFixed(2)} opacity={s.o.toFixed(2)} />)}
     </g>
-    <g class="moon" transform="translate(1130 250)">
-      <circle r="190" fill="url(#moonglow)" />
-      <circle r="92" fill="#0b0c10" />
+    <g class="moon" transform="translate(1180 230)">
+      <!-- A halo of flat rings instead of a glow gradient. -->
+      <g fill="#3446f0">
+        <circle r="190" opacity=".035" /><circle r="150" opacity=".045" /><circle r="118" opacity=".06" />
+      </g>
+      <circle r="92" fill="#131209" />
       <g fill="none" stroke="#ffffff" stroke-opacity=".07">
         {[86, 80, 74, 69, 63, 58, 52, 47, 41].map((r) => <circle r={r} />)}
       </g>
-      <path d="M-70-48A86 86 0 0 1 10-85" fill="none" stroke="#c3caff" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" />
-      <!-- Only the label turns, about its own centre; the light on the grooves stays put. -->
+      <path d="M-70-48A86 86 0 0 1 10-85" fill="none" stroke="#c3caff" stroke-opacity=".3" stroke-width="2" stroke-linecap="round" />
       <g class="label">
         <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite" />
-        <circle r="31" fill="url(#label)" />
-        <circle r="31" fill="none" stroke="#c3caff" stroke-opacity=".5" />
-        <path d="M-17-15A23 23 0 0 1 9-21" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round" />
-        <circle cx="12" cy="11" r="2.2" fill="#fff" fill-opacity=".45" />
-        <circle r="3.4" fill="#0b0c10" />
+        <circle r="31" fill="#3446f0" />
+        <circle r="22" fill="none" stroke="#c3caff" stroke-opacity=".5" />
+        <path d="M-17-15A23 23 0 0 1 9-21" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round" />
+        <circle r="3.4" fill="#000" />
       </g>
     </g>
-    <g fill="#16171d">
+    <g fill="#141414">
       {back.map((b) => (
         <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)}) scale(${b.s.toFixed(2)})`}>
           <rect x="-5" y="-1" width="10" height={b.neck + 40} />
@@ -78,47 +67,52 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
         </g>
       ))}
     </g>
-    <rect y="560" width="1440" height="340" fill="url(#ground)" />
-    <g fill="url(#wood)">
+    <rect y="800" width="1440" height="100" fill="#0a0a0a" />
+    <g fill="#0a0a0a">
       {front.map((b) => (
         <g transform={`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.rot.toFixed(1)}) scale(${b.s.toFixed(2)})`}>
           <rect x="-5" y="-1" width="10" height={b.neck + 40} />
           <path d={b.kind === '3' ? threeByThree : inline} />
-          <g fill="#2b2e3c">{(b.kind === '3' ? pegs3 : pegs6).map(([x, y]) => <circle cx={x} cy={y} r="3.2" />)}</g>
-          <rect x="-6" y="-2" width="12" height="2.4" fill="#d9d5c7" opacity=".35" />
+          <g fill="#272727">{(b.kind === '3' ? pegs3 : pegs6).map(([x, y]) => <circle cx={x} cy={y} r="3.2" />)}</g>
+          <rect x="-6" y="-2" width="12" height="2.4" fill="#d9d5c7" opacity=".3" />
         </g>
       ))}
     </g>
   </svg>
 
-  <div class="wrap hero-copy">
-    <p class="eyebrow"><i></i>Free for Android · now in testing</p>
-    <h1 id="hero-title" class="h1">Tune up,<br />then <span class="play">play.</span></h1>
-    <p class="lede">
-      parchord is a guitar app with a tuner, every chord, a metronome, a looper and a stem splitter.
-      It all runs on your phone. No account, no ads, nothing to pay.
-    </p>
-    <div class="cta">
-      <a class="btn btn-main" href={`${base}download/`}>
-        Get parchord
-        <span class="dot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
-      </a>
-      <a class="btn" href={previewUrl}>Try it in your browser</a>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow"><i></i>Free on Android · in testing now</p>
+      <h1 id="hero-title" class="heading-1 ink">One free guitar app<br /> to tune, learn chords<br /> and play along.</h1>
+      <p class="body-7 sub">
+        parchord puts a tuner, 204 chords, a metronome, a looper and a stem splitter
+        on your Android phone. It works offline, with no account and no ads.
+      </p>
+      <div class="cta">
+        <a class="btn btn-main" href={`${base}download/`}>Get the free app <Icon name="arrow-right" /></a>
+        <p class="proof caption-2">
+          <span class="proof-num body-4">0.1 cents</span>
+          median tuner error on open strings in <a class="link" href="#proof">our published tests</a>
+        </p>
+      </div>
+    </div>
+    <div class="hero-phone">
+      <Phone shot="tuner" alt="The parchord tuner showing D3 in tune, with a cents meter and a 3+3 headstock" width={260} eager />
     </div>
   </div>
 
   <div class="string-area">
     <canvas data-strings aria-hidden="true"></canvas>
-    <div class="hum-perch"><Hum size={132} mood="calm" data-hum /></div>
+    <div class="hum-perch"><Hum size={112} mood="calm" data-hum /></div>
   </div>
 
   <div class="wrap hero-foot">
-    <p class="hint">
+    <p class="hint caption-2">
       <span class="hint-mouse">Drag across the strings, or press 1 to 6.</span>
       <span class="hint-touch">Tap the strings.</span>
       <span class="caption" data-caption aria-live="polite"></span>
     </p>
-    <button class="sound" type="button" data-sound aria-pressed="false">
+    <button class="sound button-sm" type="button" data-sound aria-pressed="false">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 8v4h3l4 3V5L6 8H3z" />
         <path class="wave" d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9" />
@@ -134,8 +128,8 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (hero) {
     mountStrings(hero);
-    // The record label turns with SVG animation: hold it still for reduced motion,
-    // and while the hero is off screen.
+    // The record label turns with SVG animation: hold it still for reduced
+    // motion, and while the hero is off screen.
     const scene = hero.querySelector<SVGSVGElement>('.scene');
     if (scene) {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,64 +142,65 @@ const stars = Array.from({ length: 52 }, () => ({ x: rnd() * 1440, y: 90 + rnd()
 <style>
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
-    min-height: max(660px, min(100svh, 960px));
+    margin: var(--sp-75); border-radius: var(--r-3xl);
+    background: var(--night); border: 1px solid var(--border);
+    min-height: min(calc(100svh - 16px), 960px);
     display: grid; grid-template-rows: 1fr auto auto;
-    margin-top: -72px; padding-top: 72px;
+    padding-top: var(--sp-900);
   }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-  /* Let the night fade into the page instead of stopping at a hard edge. */
-  .hero::after { content: ''; position: absolute; inset: auto 0 0; height: 120px; z-index: -1; pointer-events: none; background: linear-gradient(transparent, var(--bg)); }
 
-  .hero-copy { align-self: center; padding-block: clamp(24px, 5vh, 80px) 8px; position: relative; z-index: 2; }
-  .hero-copy .eyebrow { margin: 0 0 clamp(16px, 2.6vh, 26px); }
-  .hero-copy :global(.h1) { font-size: clamp(54px, min(10vw, 12.5vh), 112px); }
-  .hero-copy .lede { margin: clamp(18px, 2.8vh, 28px) 0 clamp(22px, 3.4vh, 34px); max-width: 30em; }
-  .play {
-    color: var(--accent);
-    font-style: normal;
-    /* A thin string under the last word, plucked when you hover the title. */
-    background: linear-gradient(90deg, transparent, rgba(195, 202, 255, .7) 12%, rgba(195, 202, 255, .7) 88%, transparent) left 92% / 100% 2px no-repeat;
-    padding-bottom: .04em;
-  }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 680px) auto; justify-content: space-between; align-items: center; gap: var(--sp-600); padding-block: var(--sp-400) 0; position: relative; z-index: 2; }
+  .hero-copy { display: grid; justify-items: start; }
+  .hero-copy h1 { max-width: 680px; margin-top: var(--sp-300); padding-bottom: var(--sp-50); }
+  .sub { max-width: 680px; margin: var(--sp-300) 0 var(--sp-400); color: var(--text-2); }
+  .cta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-300); }
+  .proof { margin: 0; color: var(--muted); max-width: 22em; }
+  .proof-num { display: block; color: var(--text); }
 
-  .string-area {
-    position: relative; z-index: 1; height: clamp(140px, 19vh, 190px);
-    touch-action: pan-y; cursor: crosshair;
-  }
+  /* The phone sits low, so the strings run across its chin. */
+  .hero-phone { align-self: end; margin-bottom: calc(-1 * var(--sp-800)); }
+
+  .string-area { position: relative; z-index: 3; height: 176px; touch-action: pan-y; cursor: crosshair; }
   .string-area canvas { width: 100%; height: 100%; }
-  .hum-perch { position: absolute; right: clamp(16px, 9vw, 150px); top: calc(50% - 132px); pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .hum-perch { position: absolute; left: clamp(16px, 8vw, 140px); top: calc(50% - 112px); pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease); }
   .hum-perch:global(.placed) { opacity: 1; }
   :global(html:not(.js)) .hum-perch { opacity: 1; }
 
-  .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; position: relative; z-index: 2; }
-  .hint { margin: 0; font-size: 14px; color: #b9bbc4; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
-  .caption { color: var(--accent); min-height: 1.5em; }
+  .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-200); padding-bottom: var(--sp-300); position: relative; z-index: 3; }
+  .hint { margin: 0; color: var(--muted); display: flex; gap: var(--sp-100); flex-wrap: wrap; align-items: baseline; }
+  .caption { color: var(--accent); min-height: 1.25rem; }
   .hint-touch { display: none; }
   @media (hover: none) { .hint-mouse { display: none; } .hint-touch { display: inline; } }
 
   .sound {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px;
-    border-radius: 999px; border: 1px solid var(--border); background: rgba(21, 22, 28, .7);
-    color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
-    transition: border-color .2s, background-color .2s, transform .2s var(--ease);
+    position: relative; display: inline-flex; align-items: center; gap: var(--sp-75); padding: var(--sp-75) var(--sp-100);
+    border-radius: var(--r-full); border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font-family: inherit; cursor: pointer; white-space: nowrap; flex: none;
+    transition: border-color 300ms var(--ease), background-color 300ms var(--ease), transform 300ms var(--ease);
   }
-  .sound:hover { border-color: rgba(243, 243, 241, .3); }
-  .sound:active { transform: scale(.96); }
+  .sound::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; }
+  .sound:hover { background: var(--raised); }
+  .sound:active { transform: scale(0.98); }
   .sound svg { width: 20px; height: 20px; }
   .sound .wave { display: none; }
-  .sound[aria-pressed='true'] { background: rgba(52, 70, 240, .22); border-color: rgba(195, 202, 255, .45); }
+  .sound[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); }
   .sound[aria-pressed='true'] .wave { display: block; }
   .sound[aria-pressed='true'] .mute { display: none; }
 
+  @media (max-width: 1000px) {
+    .hero-phone { display: none; }
+    .hero-grid { grid-template-columns: minmax(0, 680px); }
+  }
   @media (max-width: 760px) {
-    .hero { min-height: 0; }
-    .hero-copy { padding-top: 28px; padding-bottom: 48px; align-self: start; }
-    .moon, .moon-glow { display: none; }
-    .string-area { height: 150px; }
-    .hum-perch { right: 14px; top: calc(50% - 104px); }
-    .hum-perch :global(svg) { width: 96px; height: 96px; }
-    .hero-foot { flex-direction: row; align-items: center; }
-    .hint { font-size: 13px; }
+    .hero { min-height: 0; padding-top: var(--sp-800); }
+    .hero-grid { padding-block: var(--sp-300) var(--sp-500); }
+    .hero-copy h1 { margin-top: var(--sp-200); }
+    .hero-copy h1 :global(br) { display: none; }
+    .sub { margin: var(--sp-200) 0 var(--sp-300); font-size: 1rem; line-height: 1.5rem; }
+    .moon { display: none; }
+    .string-area { height: 144px; }
+    .hum-perch { left: auto; right: var(--sp-200); top: calc(50% - 88px); }
+    .hum-perch :global(svg) { width: 80px; height: 80px; }
   }
 </style>
