@@ -1,118 +1,273 @@
 ---
+// The landing page. One offer (the free Android app), one audience
+// (guitarists who practise), one action (get the app). Laid out as a
+// classic hero plus sections: the product reads well from its screens.
 import Base from '../layouts/Base.astro';
 import StageHero from '../components/StageHero.astro';
-import Setlist from '../components/Setlist.astro';
-import Pedalboard from '../components/Pedalboard.astro';
+import Benefits from '../components/Benefits.astro';
+import Tagline from '../components/Tagline.astro';
 import Hum from '../components/Hum.astro';
+import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
+import { previewUrl, issuesUrl, repoUrl } from '../data/tools';
 const base = import.meta.env.BASE_URL;
+const benchUrl = `${repoUrl}/blob/main/app/tool/tuner_bench/README.md`;
+
+const steps = [
+  { icon: 'download-simple', title: 'Install the test build', body: 'parchord isn’t on Google Play yet. The download page shows how to put the Android test build on your phone.' },
+  { icon: 'microphone', title: 'Allow the microphone', body: 'The tuner, recorder and looper ask once. They listen only while their screen is open.' },
+  { icon: 'guitar', title: 'Pick a tool and play', body: 'Home lists every tool. There’s nothing to sign up for and nothing to buy.' },
+];
+
+// From app/tool/tuner_bench/README.md (December 2026): median error in cents
+// on synthetic test signals, and false readings when no note is played.
+const bench = {
+  cols: ['parchord', 'aubio YIN', 'CREPE', 'librosa pYIN'],
+  rows: [
+    { test: 'Open strings', vals: ['0.1', '0.2', '4.4', '4.6'] },
+    { test: 'Detuned strings', vals: ['0.1', '0.2', '5.3', '3.6'] },
+    { test: 'High frets', vals: ['0.6', '0.6', '4.6', '2.4'] },
+    { test: 'Noisy room', vals: ['5.1', '9.6', '4.8', '41.4'] },
+    { test: 'False notes from silence or hum', vals: ['0%', '40%', '40%', '87%'] },
+  ],
+};
+
+const faq = [
+  { q: 'Is parchord really free?', a: 'Yes. There’s no price, no subscription, no ads and nothing to buy inside the app.' },
+  { q: 'Do I need an account?', a: 'No. There’s nothing to sign up for. parchord has no server of its own, so there’s nowhere for an account to live.' },
+  { q: 'Why isn’t it on Google Play?', a: 'It’s being tested on real phones first. Until it’s listed, the download page shows how to install the Android test build, and it will link to Google Play once parchord is there.' },
+  { q: 'Can I try it before installing anything?', a: 'Yes. The web preview runs the same app in your browser, on a phone or a computer. Everything works there except the stem splitter.' },
+  { q: 'Is there an iPhone version?', a: 'Not yet. Android comes first, and an iPhone version can follow from the same code. Until then, the web preview runs in the browser on any phone.' },
+  { q: 'Does it work offline?', a: 'Yes. Everything works without a connection. The only download is the stem splitter’s open model, 166 MB, fetched once when you set the splitter up.' },
+  { q: 'What does the microphone hear?', a: 'Only what you play while the tuner, recorder or looper is open. The tuner measures the sound and lets it go. Recordings you make are saved on your phone and nowhere else.' },
+  { q: 'How accurate is the tuner?', a: 'On clean test tones it reads open strings within 0.1 cents, finer than an ear can hear. In a noisy room the low strings can wobble by a few cents, so tune somewhere quiet when it matters.' },
+  { q: 'How long does a song take to split?', a: 'Several minutes for a four minute song on most phones, longer on older ones. It runs with a progress notification, so you can leave the app while it works.' },
+  { q: 'Where do I report a bug or ask for a feature?', a: 'Open an issue on GitHub with your phone model and what happened. The support page has answers to the usual questions too.' },
+];
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+const appSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'parchord',
+  operatingSystem: 'Android 7.0 or newer',
+  applicationCategory: 'MusicApplication',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+};
 ---
-<Base>
+<Base page="home">
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />
+  </Fragment>
+
   <StageHero />
 
-  <Setlist />
-
-  <section class="light privacy-band" aria-labelledby="private-title">
-    <div class="wrap band">
-      <div class="band-head" data-reveal>
-        <p class="eyebrow"><i></i>Stays on your phone</p>
-        <h2 id="private-title" class="h2">Your playing is yours.</h2>
-        <p class="lede">parchord has no account and no server to send things to. Here’s everything it keeps, and where.</p>
-        <a class="readmore" href={`${base}privacy/`}>Read the privacy policy</a>
-      </div>
-      <div class="notes" data-reveal>
-        <p class="notes-top"><span>What parchord keeps</span><span>Where</span></p>
-        <ol class="facts">
-          <li>
-            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="4" width="10" height="16" rx="5" /><path d="M7 15a9 9 0 0 0 18 0M16 24v4M11 28h10" /></svg>
-            <div><h3 class="k">Microphone</h3><p>The tuner listens only while it’s open. Sound is measured as it comes in and then let go.</p></div>
-            <span class="where">Never saved, never sent</span>
-          </li>
-          <li>
-            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="3" /><path d="M13 22h6M13 9h6M13 13h4" /></svg>
-            <div><h3 class="k">Recordings, practice, split songs</h3><p>Kept in parchord’s own storage. Uninstall the app and they go with it.</p></div>
-            <span class="where">On your phone</span>
-          </li>
-          <li>
-            <svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16M10 14l6 6 6-6M6 22v4h20v-4" /></svg>
-            <div><h3 class="k">One download</h3><p>The stem splitter fetches its open model from Hugging Face when you ask for it. Your songs never leave the phone.</p></div>
-            <span class="where">Once, 166 MB</span>
-          </li>
-        </ol>
-        <p class="notes-foot"><span>No account</span><span>No ads</span><span>No analytics</span></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section roadmap-band" aria-labelledby="road-title">
-    <div class="wrap">
-      <div class="section-head road-head" data-reveal>
-        <div>
-          <p class="eyebrow"><i></i>Roadmap</p>
-          <h2 id="road-title" class="h2">Two pedals lit.<br />Two to go.</h2>
+  <!-- Problem to solution -->
+  <section class="section problem" aria-labelledby="problem-title">
+    <div class="wrap problem-grid" data-reveal>
+      <h2 id="problem-title" class="heading-3">Practice shouldn’t take five apps.</h2>
+      <div class="problem-body">
+        <p class="body-7">A tuner from one place, chord charts from another, a metronome somewhere else, and a looper you paid for. Each with its own look, its own ads and its own sign in.</p>
+        <p class="body-7 strong">parchord keeps all of it in one case. One look, one tap from Home to any tool, and nothing asking for your email.</p>
+        <div class="fold" aria-hidden="true">
+          <ul class="apps">
+            {['Tuner app', 'Chord charts', 'Metronome', 'Looper', 'Practice log'].map((a, k) => <li class="caption-1" style={`--k:${k}`}>{a}</li>)}
+          </ul>
+          <Icon name="arrow-right" class="fold-arrow" />
+          <span class="one caption-1"><Mark size={20} />parchord</span>
         </div>
-        <p class="lede">The toolkit and the splitter are built. Chord lists and a player with lyrics come next. Go on, stomp one.</p>
       </div>
-      <div data-reveal><Pedalboard /></div>
-      <p class="more"><a class="readmore dark" href={`${base}roadmap/`}>What each phase does</a></p>
     </div>
   </section>
 
+  <Benefits />
+
+  <Tagline lines={['Tune up, then play.', 'No account, no ads,', 'nothing between you', 'and the strings.']} />
+
+  <!-- How it works -->
+  <section class="section how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><i></i>How it works</p>
+        <h2 id="how-title" class="heading-2">Playing in three steps</h2>
+      </div>
+      <ol class="steps">
+        {steps.map((s, k) => (
+          <li class="card step" data-reveal>
+            <span class="step-icon"><Icon name={s.icon} /></span>
+            <p class="caption-4 step-n">Step {k + 1}</p>
+            <h3 class="heading-6">{s.title}</h3>
+            <p class="body-3">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="how-note body-6" data-reveal>Not on Android? <a class="link" href={previewUrl}>Try the web preview</a> in any browser.</p>
+    </div>
+  </section>
+
+  <!-- Proof, next to the claims it supports -->
+  <section class="section proof" id="proof" aria-labelledby="proof-title">
+    <div class="wrap">
+      <div class="section-head split" data-reveal>
+        <div>
+          <p class="eyebrow"><i></i>Measured, not promised</p>
+          <h2 id="proof-title" class="heading-2">The tuner, tested in the open</h2>
+        </div>
+        <p class="body-7 lede-c">We ran parchord’s tuner and well known pitch detectors on the same 76 test signals. The code and the full results are public.</p>
+      </div>
+
+      <div class="proof-grid">
+        <figure class="card bench" data-reveal>
+          <div class="table-scroll">
+            <table>
+              <caption class="visually-hidden">Median tuner error in cents, lower is better</caption>
+              <thead>
+                <tr><th scope="col" class="caption-4">Test</th>{bench.cols.map((c, k) => <th scope="col" class:list={['caption-4', { us: k === 0, extra: k === 3 }]}>{c}</th>)}</tr>
+              </thead>
+              <tbody>
+                {bench.rows.map((r) => (
+                  <tr><th scope="row" class="body-6">{r.test}</th>{r.vals.map((v, k) => <td class:list={['body-5', { us: k === 0, extra: k === 3 }]}>{v}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <figcaption class="caption-2">
+            Median error in cents, lower is better. Synthetic plucked strings and tones, December 2026; real recordings aren’t in the set yet.
+            <a class="link" href={benchUrl}>Read the method and every result</a>
+          </figcaption>
+        </figure>
+
+        <div class="card keeps" data-reveal>
+          <h3 class="heading-6">What parchord keeps, and where</h3>
+          <ul>
+            <li><span class="k-icon"><Icon name="microphone" /></span><div><p class="title-3">Microphone</p><p class="body-6">Listened to only while a tuner, recorder or looper screen is open.</p></div><span class="where caption-4">Never sent</span></li>
+            <li><span class="k-icon"><Icon name="device-mobile" /></span><div><p class="title-3">Recordings, practice, split songs</p><p class="body-6">In parchord’s own storage. Uninstall the app and they go with it.</p></div><span class="where caption-4">On your phone</span></li>
+            <li><span class="k-icon"><Icon name="download-simple" /></span><div><p class="title-3">One download</p><p class="body-6">The splitter’s open model, fetched once when you ask for it. Your songs never leave the phone.</p></div><span class="where caption-4">Once, 166 MB</span></li>
+          </ul>
+          <a class="link body-6" href={`${base}privacy/`}>Read the privacy policy</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Objections -->
+  <section class="section faq" aria-labelledby="faq-title">
+    <div class="wrap faq-grid">
+      <div class="section-head faq-head" data-reveal>
+        <p class="eyebrow"><i></i>Questions</p>
+        <h2 id="faq-title" class="heading-2">Before you install</h2>
+        <p class="body-3 muted">Something else on your mind? <a class="link" href={issuesUrl}>Ask on GitHub</a> or see <a class="link" href={`${base}support/`}>support</a>.</p>
+      </div>
+      <div class="qs" data-reveal>
+        {faq.map((f) => (
+          <details>
+            <summary class="title-2">{f.q}<span class="pm" aria-hidden="true"><Icon name="plus" /></span></summary>
+            <p class="body-3">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Risk reversal and the final call, the same as the top -->
   <section class="closing" aria-labelledby="close-title">
-    <div class="wrap close-inner" data-reveal>
-      <Hum size={110} mood="listening" />
-      <h2 id="close-title" class="display close-h">Plug in.</h2>
-      <a class="big" href={`${base}download/`} aria-label="Get parchord">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-      </a>
-      <p class="muted">Free on Android. Try the preview in your browser first if you like.</p>
+    <div class="wrap">
+      <div class="card close-card" data-reveal>
+        <Hum size={96} mood="listening" />
+        <h2 id="close-title" class="heading-2">Plug in and play tonight</h2>
+        <p class="body-7">Free, with no account and no ads. If it isn’t for you, uninstall it and everything it saved goes with it.</p>
+        <a class="btn btn-main" href={`${base}download/`}>Get the free app <Icon name="arrow-right" /></a>
+      </div>
     </div>
   </section>
 </Base>
 
 <style>
-  .privacy-band { padding: clamp(80px, 11vw, 150px) 0 clamp(70px, 9vw, 120px); border-radius: 56px; margin-block: 20px; }
-  .band { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(40px, 7vw, 110px); align-items: start; }
-  .band-head { display: grid; gap: 20px; justify-items: start; }
-  /* Laid out like the credits on the back of a record sleeve. */
-  .notes { border-top: 2px solid var(--ink); }
-  .notes-top, .notes-foot { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 12px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #6a6c73; }
-  .notes-foot { justify-content: flex-start; gap: 28px; border-top: 2px solid var(--ink); }
-  .notes-foot span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); margin-right: 9px; vertical-align: 2px; }
-  .facts { list-style: none; margin: 0; padding: 0; }
-  .facts li { display: grid; grid-template-columns: 44px 1fr auto; gap: 20px; align-items: start; padding: 26px 0; border-top: 1px solid rgba(28, 29, 32, .16); }
-  .ico { width: 34px; height: 34px; fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
-  .facts .k { font-size: 22px; letter-spacing: -0.03em; line-height: 1.15; font-weight: 500; margin: 0; color: var(--ink); }
-  .facts p { margin: 8px 0 0; font-size: 17px; line-height: 1.5; color: #45464d; max-width: 30em; }
-  .where { font-size: 14px; color: #1f27a8; white-space: nowrap; padding-top: 5px; font-variant-numeric: tabular-nums; }
-  .readmore { font-weight: 500; color: #1f27a8; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .readmore:hover { color: var(--blue); }
-  .readmore.dark { color: var(--accent); }
+  .problem { padding-bottom: 0; }
+  .problem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-600); align-items: start; }
+  .problem-grid h2 { max-width: 14em; }
+  .problem-body { display: grid; gap: var(--sp-200); }
+  .problem-body p { margin: 0; color: var(--muted); }
+  .problem-body .strong { color: var(--text); }
+  /* Five separate apps, struck through, folding into one. */
+  .fold { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-100); margin-top: var(--sp-200); }
+  .apps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-75); }
+  .apps li { padding: var(--sp-50) var(--sp-100); border-radius: var(--r-full); border: 1px solid var(--border); color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.35); }
+  .fold :global(.fold-arrow) { width: 20px; height: 20px; color: var(--muted); }
+  .one { display: inline-flex; align-items: center; gap: var(--sp-75); padding: var(--sp-50) var(--sp-100) var(--sp-50) var(--sp-75); border-radius: var(--r-full); background: var(--blue); color: #fff; }
+
+  .lede-c { color: var(--text-2); max-width: 32em; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-200); }
+  .step { display: grid; align-content: start; gap: var(--sp-75); }
+  .step p { margin: 0; }
+  .step .body-3 { color: var(--text-2); }
+  .step-icon { width: 48px; height: 48px; border-radius: var(--r-xl); display: grid; place-items: center; background: var(--raised); color: var(--accent); margin-bottom: var(--sp-200); }
+  .step-n { color: var(--muted); }
+  .how-note { margin: var(--sp-300) 0 0; color: var(--muted); }
+
+  .proof-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--sp-200); align-items: stretch; }
+  .bench { margin: 0; display: grid; gap: var(--sp-300); align-content: start; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: var(--sp-100) var(--sp-75); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th[scope='row'], thead th:first-child { text-align: left; padding-left: 0; white-space: normal; color: var(--text-2); }
+  thead th { color: var(--muted); font-weight: 500; }
+  td { color: var(--muted); }
+  .us { color: var(--text); }
+  td.us { color: var(--accent); }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  figcaption { color: var(--muted); max-width: 40em; }
+  figcaption .link { display: inline-block; margin-top: var(--sp-75); }
+
+  .keeps { display: grid; gap: var(--sp-300); align-content: start; }
+  .keeps ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  .keeps li { display: grid; grid-template-columns: 40px 1fr auto; gap: var(--sp-200); align-items: start; padding: var(--sp-200) 0; border-top: 1px solid var(--border); }
+  .keeps li p { margin: 0; }
+  .keeps .body-6 { color: var(--muted); margin-top: var(--sp-50); }
+  .k-icon { width: 40px; height: 40px; border-radius: var(--r-lg); display: grid; place-items: center; background: var(--raised); color: var(--accent); }
+  .k-icon :global(.icon) { width: 20px; height: 20px; }
+  .where { color: var(--accent); white-space: nowrap; padding-top: var(--sp-25); }
+
+  .faq-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--sp-700); align-items: start; }
+  .faq-head { position: sticky; top: var(--sp-900); margin-bottom: 0; }
+  .faq-head p { margin: 0; }
+  .qs { border-top: 1px solid var(--border); }
+  details { border-bottom: 1px solid var(--border); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-300); padding: var(--sp-300) 0; transition: color 300ms var(--ease); }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { color: var(--accent); }
+  .pm { flex: none; width: 32px; height: 32px; border-radius: var(--r-full); border: 1px solid var(--border); display: grid; place-items: center; transition: transform 500ms var(--ease), background-color 300ms var(--ease); }
+  .pm :global(.icon) { width: 16px; height: 16px; }
+  details[open] .pm { transform: rotate(45deg); background: var(--raised); }
+  details p { margin: 0 0 var(--sp-300); color: var(--text-2); max-width: 40em; }
+  details[open] p { animation: open 500ms var(--ease); }
+  @keyframes open { from { opacity: 0; transform: translateY(-8px); } }
+
+  .closing { padding-bottom: var(--sp-900); }
+  .close-card { display: grid; justify-items: center; text-align: center; gap: var(--sp-300); padding: var(--sp-800) var(--sp-400); }
+  .close-card h2 { max-width: 680px; }
+  .close-card p { margin: 0; max-width: 32em; color: var(--text-2); }
+
   @media (max-width: 900px) {
-    .band { grid-template-columns: 1fr; }
-    .privacy-band { border-radius: 36px; margin-inline: 8px; }
-    .facts li { grid-template-columns: 36px 1fr; gap: 14px; }
-    .ico { width: 28px; height: 28px; }
-    .where { grid-column: 2; padding-top: 0; white-space: normal; }
-    .notes-foot { gap: 18px; flex-wrap: wrap; }
+    .problem-grid, .proof-grid, .faq-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .faq-head { position: static; }
+    .faq-grid { gap: var(--sp-500); }
   }
-
-  .roadmap-band { padding-bottom: clamp(40px, 5vw, 70px); }
-  .road-head { grid-template-columns: 1fr 1fr; align-items: end; gap: 32px; }
-  .road-head .lede { margin: 0; }
-  .more { margin: 56px 0 0; }
-  @media (max-width: 900px) { .road-head { grid-template-columns: 1fr; } }
-
-  .closing { padding: 40px 0 clamp(110px, 14vw, 180px); text-align: center;
-    background: radial-gradient(60% 55% at 50% 60%, rgba(52, 70, 240, .22), transparent 70%); }
-  .close-inner { display: grid; justify-items: center; gap: 22px; }
-  .close-h { font-size: clamp(72px, 15vw, 190px); }
-  .big {
-    width: clamp(96px, 12vw, 136px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff;
-    background: radial-gradient(circle at 35% 30%, #7884ff, var(--blue) 58%, #1f27a8);
-    box-shadow: 0 30px 70px -20px rgba(52, 70, 240, .8), inset 0 1px 0 rgba(255,255,255,.4);
-    transition: transform .4s var(--ease), box-shadow .4s;
+  @media (max-width: 760px) {
+    .keeps li { grid-template-columns: 40px 1fr; }
+    .extra { display: none; }
+    th[scope='row'] { min-width: 96px; }
+    th, td { padding-inline: var(--sp-50); }
+    .bench { padding-inline: var(--sp-200); }
+    .where { grid-column: 2; padding-top: 0; }
+    .close-card { padding: var(--sp-600) var(--sp-300); }
+    .closing { padding-bottom: var(--sp-800); }
   }
-  .big svg { width: 38%; }
-  .big:hover { transform: scale(1.06) rotate(-6deg); box-shadow: 0 36px 90px -18px rgba(52, 70, 240, .95), inset 0 1px 0 rgba(255,255,255,.4); }
-  .closing p { margin: 0; }
 </style>

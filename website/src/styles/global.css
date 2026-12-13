@@ -1,168 +1,190 @@
-/* parchord website. Colours, type and spacing follow the plan's UI and look
-   section (README.md), the same values the app uses in parchord_theme.dart. */
+/* parchord website. The visual system follows the landing page design rules
+   (Elaya's landing-page-design skill): one typeface (Geist), named text styles
+   on the Tailwind type scale, a fixed spacing scale, flat dark backgrounds and
+   one easing curve. Brand colours are the app's (parchord_theme.dart). */
 
-@font-face {
-  font-family: 'Inter Tight';
-  src: url('../assets/fonts/InterTight-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Inter Tight';
-  src: url('../assets/fonts/InterTight-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
+@font-face { font-family: 'Geist'; src: url('../assets/fonts/Geist-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Geist'; src: url('../assets/fonts/Geist-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Geist'; src: url('../assets/fonts/Geist-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 
 :root {
-  --bg: #1c1d20;
-  --surface: #15161c;
-  --night: #101116;
-  --text: #f3f3f1;
-  --muted: #8b8e94;
-  --border: rgba(243, 243, 241, 0.12);
-  --accent: #c3caff;
-  --on-accent: #0a0a0a;
-  --blue: #3446f0;
-  --violet: #9b8cff;
-  --paper: #f3f3f1;
-  --ink: #1c1d20;
-  --rosewood: #3b2420;
-  --walnut: #5a3a26;
-  --brass: #d9b45a;
+  /* Backgrounds: flat, from the approved dark set only. */
+  --night: #000000;
+  --bg: #181818;
+  --surface: #1f1f1f;
+  --raised: #272727;
+  --line-strong: #313131;
 
-  --s1: 6px; --s2: 8px; --s3: 10px; --s4: 12px; --s5: 14px; --s6: 18px;
-  --s7: 24px; --s8: 32px; --s9: 40px;
-  --section: clamp(96px, 14vw, 180px);
+  --text: #ffffff;
+  --text-2: #c8c8c8;
+  --muted: #9b9b9b;
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #c3caff;
+  --blue: #3446f0;
+  --blue-hover: #4a5aff;
+  --on-blue: #ffffff;
+
+  /* Spacing scale. Nothing between these values. */
+  --sp-25: 2px; --sp-50: 4px; --sp-75: 8px; --sp-100: 12px; --sp-200: 16px;
+  --sp-300: 24px; --sp-400: 32px; --sp-500: 40px; --sp-600: 48px;
+  --sp-700: 64px; --sp-800: 80px; --sp-900: 96px;
+
+  /* Tailwind radii. */
+  --r-sm: 2px; --r: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px; --r-2xl: 16px; --r-3xl: 24px; --r-full: 9999px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --wrap: 1120px;
-  --pad: 40px;
-  --radius: 20px;
-  --shadow-1: 0 30px 80px #00000073;
-  --shadow-2: 0 50px 140px -40px #3446f08c, 0 30px 60px -30px #000000b3;
-  --ease: cubic-bezier(.2, .7, .2, 1);
+  --pad: var(--sp-500);
+  --section: var(--sp-900);
 
   color-scheme: dark;
 }
-@media (max-width: 760px) { :root { --pad: 20px; } }
+@media (max-width: 760px) { :root { --pad: var(--sp-300); --section: var(--sp-800); } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--sp-900); }
 body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
-  font: 400 16px/1.55 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-feature-settings: 'ss01';
+  font-family: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem; line-height: 1.5rem; font-weight: 400;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-/* Film grain, the same idea as the app's grain layer: one small noise tile,
-   repeated over the whole window so every section gets the same texture. */
-body::after { content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* A fine film grain over every surface, like the app's grain layer. The
+   colours underneath stay flat; this only adds texture. */
+body::after { content: ''; position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0.6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 img, svg, canvas { display: block; max-width: 100%; }
 a { color: inherit; }
-a:focus-visible, button:focus-visible, summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 999px;
-}
-::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-md); }
+::selection { background: var(--accent); color: #000; }
+em, i, cite, address { font-style: normal; }
 
 .wrap { width: min(100% - var(--pad) * 2, var(--wrap)); margin-inline: auto; }
-.visually-hidden {
-  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Type */
-h1, h2, h3, .display {
-  font-weight: 400; letter-spacing: -0.05em; line-height: 0.98; margin: 0;
-  text-wrap: balance;
-}
-.h1 { font-size: clamp(56px, 10vw, 112px); }
-.h2 { font-size: clamp(40px, 6.6vw, 76px); }
-.h3 { font-size: clamp(28px, 3.4vw, 46px); letter-spacing: -0.04em; line-height: 1.02; }
-.lede { font-size: clamp(17px, 1.6vw, 20px); color: #c9cad0; max-width: 34em; text-wrap: pretty; }
+/* ---- Named text styles. Every piece of text uses one of these. ---- */
+h1, h2, h3, h4, h5, h6 { margin: 0; text-wrap: balance; }
+p, li, dd, summary { text-wrap: pretty; }
+.heading-1 { font-size: 3.75rem; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.heading-2 { font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
+.heading-3 { font-size: 2.25rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.03em; }
+.heading-4 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.025em; }
+.heading-5 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+.heading-6 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.015em; }
+.title-1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; }
+.title-2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
+.title-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.title-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.title-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.body-1 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.body-2 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.body-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 400; }
+.body-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.body-5 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.body-6 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+/* Body 7: running text one step up, for lead paragraphs (text-lg). */
+.body-7 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 400; }
+.button-lg { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
+.button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.caption-1 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.caption-2 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+.caption-3 { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
+.caption-4 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.caption-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+
+/* Shorthands used across the inner pages, each pinned to a named style. */
+.h1, .display { font-size: 3.75rem; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.h2 { font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -0.035em; }
+.h3 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.025em; }
+.lede { font-size: 1.125rem; line-height: 1.75rem; font-weight: 400; color: var(--text-2); max-width: 36em; }
+.small { font-size: 0.875rem; line-height: 1.25rem; }
+.tiny { font-size: 0.75rem; line-height: 1rem; }
 .muted { color: var(--muted); }
-.small { font-size: 14px; }
-.tiny { font-size: 13px; letter-spacing: 0.01em; }
-p { text-wrap: pretty; }
 
-/* An eyebrow is a small label above a heading: a dot and a few words. */
+/* On phones the big styles step down the same scale. */
+@media (max-width: 760px) {
+  .heading-1, .h1, .display { font-size: 2.25rem; line-height: 2.5rem; letter-spacing: -0.03em; }
+  .heading-2, .h2 { font-size: 1.875rem; line-height: 2.25rem; letter-spacing: -0.025em; }
+  .heading-3 { font-size: 1.875rem; line-height: 2.25rem; }
+  .h3, .heading-4 { font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.02em; }
+}
+
+/* Gradient text: the hero heading only (dark theme, left to right). */
+.ink { background: linear-gradient(90deg, #ffffff, #9b9b9b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* A small label above a heading: a dot and a few words (Caption 1). */
 .eyebrow {
-  display: inline-flex; align-items: center; gap: var(--s3);
-  padding: 7px 14px 7px 10px; border: 1px solid var(--border); border-radius: 999px;
-  font-size: 13px; color: #d7d8dd; background: rgba(21, 22, 28, 0.6);
+  display: inline-flex; align-items: center; gap: var(--sp-75);
+  margin: 0; padding: var(--sp-50) var(--sp-100); border: 1px solid var(--border); border-radius: var(--r-full);
+  font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--text-2); background: var(--surface);
 }
-.eyebrow i {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(195, 202, 255, 0.18);
-}
-.light .eyebrow { color: #3a3b40; background: transparent; border-color: rgba(28, 29, 32, 0.14); }
-.light .eyebrow i { background: var(--blue); box-shadow: 0 0 0 3px rgba(52, 70, 240, 0.16); }
+.eyebrow i { width: 8px; height: 8px; border-radius: var(--r-full); background: var(--accent); }
 
-/* Buttons: pills. The main one is white with a blue circle holding an arrow. */
+/* Buttons. Main buttons: 8px by 12px padding, Button-md. A wider invisible
+   hit area keeps the touch target at 48px. */
 .btn {
-  --h: 52px;
-  display: inline-flex; align-items: center; gap: var(--s4);
-  min-height: var(--h); padding: 6px 22px; border-radius: 999px;
-  font: 500 16px/1 inherit; font-family: inherit; text-decoration: none;
-  border: 1px solid var(--border); background: transparent; color: var(--text);
-  cursor: pointer; transition: transform .25s var(--ease), background-color .25s, border-color .25s;
-  -webkit-tap-highlight-color: transparent;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-75);
+  padding: var(--sp-75) var(--sp-100); border-radius: var(--r-full);
+  font: inherit; font-size: 1rem; line-height: 1.5rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 300ms var(--ease), background-color 300ms var(--ease), border-color 300ms var(--ease);
 }
-.btn:hover { border-color: rgba(243, 243, 241, 0.32); }
-.btn:active { transform: scale(0.97); }
-.btn-main { background: var(--text); color: var(--on-accent); border-color: var(--text); padding: 6px 6px 6px 24px; }
-.btn-main:hover { background: #fff; }
-.btn-main .dot {
-  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 35% 30%, #7884ff, var(--blue) 60%, #1f27a8);
-  color: #fff; transition: transform .35s var(--ease);
-}
-.btn-main:hover .dot { transform: translateX(3px) rotate(-8deg); }
-.btn-main .dot svg { width: 16px; height: 16px; }
+.btn::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+.btn:hover { background: var(--raised); transform: translateY(-1px); }
+.btn:active { transform: scale(0.98); }
+.btn svg { width: 20px; height: 20px; flex: none; fill: currentColor; transition: transform 500ms var(--ease); }
+.btn:hover svg { transform: translateX(2px); }
+.btn-main { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.btn-main:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.btn-sm { font-size: 0.875rem; line-height: 1.25rem; }
+
+/* Text links that lead somewhere: underlined, accent coloured. */
+.link { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; transition: color 300ms var(--ease); }
+.link:hover { color: var(--text); }
 
 /* Sections */
 .section { padding-block: var(--section); }
-.section-head { display: grid; justify-items: start; gap: var(--s6); margin-bottom: clamp(40px, 6vw, 72px); }
-.section-head.split { grid-template-columns: 1fr 1fr; align-items: end; column-gap: 32px; }
-.section-head.split > div { display: grid; justify-items: start; gap: var(--s6); }
-.section-head.split .lede { margin: 0; }
+.section-head { display: grid; justify-items: start; gap: var(--sp-200); margin-bottom: var(--sp-700); }
+.section-head > p { margin: 0; }
+.section-head.split { grid-template-columns: 1fr 1fr; align-items: end; column-gap: var(--sp-400); }
+.section-head.split > div { display: grid; justify-items: start; gap: var(--sp-200); }
 @media (max-width: 900px) { .section-head.split { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .section-head { margin-bottom: var(--sp-500); } }
 
-/* The one light section, with big rounded top corners. */
-.light {
-  background: var(--paper); color: var(--ink);
-  border-radius: 56px 56px 0 0;
-  position: relative;
-}
-.light .lede { color: #4a4b52; }
-.light .muted { color: #676970; }
-.light a:focus-visible { outline-color: var(--blue); }
-.light + .after-light { margin-top: -56px; padding-top: 56px; background: var(--paper); }
+/* A flat card. Borders go all the way round. */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-3xl); padding: var(--sp-400); }
+@media (max-width: 760px) { .card { padding: var(--sp-300); border-radius: var(--r-2xl); } }
 
-/* Reveal on scroll. Only runs when the script has marked the page, so the
-   content is visible without JavaScript. */
-.js [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+/* Phosphor icons, drawn inline. */
+.icon { width: 24px; height: 24px; flex: none; fill: currentColor; }
+
+/* Sections rise 32px and fade in once as they arrive. Only when the script
+   has marked the page, so everything is visible without JavaScript. */
+.js [data-reveal] { opacity: 0; transform: translateY(32px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
 .js [data-reveal].in { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .js [data-reveal] { opacity: 1; transform: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .js [data-reveal] { transform: none; transition: opacity 300ms var(--ease); }
+  .btn:hover, .btn:active, .btn:hover svg { transform: none; }
 }
 
-/* Long-form pages: privacy, terms, news posts. */
+/* Long pages: privacy, terms, news posts. */
 .prose { max-width: 680px; }
-.prose h2 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -0.035em; line-height: 1.1; margin: 56px 0 14px; }
-.prose h3 { font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; margin: 32px 0 8px; font-weight: 500; }
-.prose p, .prose li { color: #cfd0d5; font-size: 17px; }
-.prose li + li { margin-top: 6px; }
-.prose ul { padding-left: 1.2em; }
+.prose h2 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.025em; margin: var(--sp-600) 0 var(--sp-200); }
+.prose h3 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.015em; margin: var(--sp-400) 0 var(--sp-75); }
+.prose p, .prose li { color: var(--text-2); font-size: 1rem; line-height: 1.5rem; }
+.prose li + li { margin-top: var(--sp-75); }
+.prose ul { padding-left: var(--sp-300); }
 .prose a { color: var(--accent); text-underline-offset: 3px; }
-.prose strong { color: var(--text); font-weight: 500; }
-.prose table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 18px 0; }
-.prose th, .prose td { text-align: left; padding: 12px 10px 12px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.prose th { color: var(--muted); font-weight: 400; font-size: 13px; }
-.prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+.prose strong { color: var(--text); font-weight: 600; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.25rem; margin: var(--sp-200) 0; }
+.prose th, .prose td { text-align: left; padding: var(--sp-100) var(--sp-100) var(--sp-100) 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.prose th { color: var(--muted); font-weight: 500; font-size: 0.75rem; line-height: 1rem; }
+.prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; }
+@media (max-width: 760px) { .prose h2 { font-size: 1.5rem; line-height: 2rem; } }

@@ -45,6 +45,12 @@ jobs:
           cd pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f 404.html ]; then
+            # Send misses under /site/ to the website's own 404 page; GitHub Pages
+            # only serves the root 404.html, which is the app's.
+            grep -q site-404 404.html || sed -i 's#<head>#<head><script id="site-404">if(location.pathname.indexOf("/parchord/site/")===0)location.replace("/parchord/site/404.html")</script>#' 404.html
+            git add 404.html
+          fi
           git add -A site
           if git diff --cached --quiet; then echo "No change to the website."; exit 0; fi
           git commit -q -m "Website from ${GITHUB_SHA::7}"
